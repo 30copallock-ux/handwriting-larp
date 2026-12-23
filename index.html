@@ -92,7 +92,37 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
 .empty button{margin-top:14px}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.drills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.drills button{white-space:normal;text-align:left;padding:11px 13px;line-height:1.3}
+.drills button span{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
+.drills button[aria-pressed=true]{border-color:var(--ink);background:var(--wash);box-shadow:inset 0 0 0 1px var(--ink)}
+.extreme{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--text);color:#fff;border-radius:11px;padding:14px 16px;margin-bottom:18px}
+.extreme p{color:#c9d1ea;font-size:14px}
+.extreme button{background:#fff;color:var(--text);border-color:#fff}
+.meter{height:7px;border-radius:9px;background:#d6ddeb;overflow:hidden;margin:0 0 14px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.page{position:relative}
+.word{position:absolute;min-height:0;padding:0;border:0;border-radius:4px;background:none}
+.word:hover,.word:focus-visible{background:#2440c41c;box-shadow:0 2px 0 var(--ink)}
+dialog{border:0;border-radius:14px;padding:24px;width:min(680px,calc(100vw - 24px));color:var(--text);box-shadow:0 20px 70px #18213d55}
+dialog::backdrop{background:#18213d80}
+dialog h2{font-size:22px}
+dialog>p{color:var(--muted);margin:5px 0 14px}
+#account{width:min(420px,calc(100vw - 24px))}
+input[type=email],input[type=password]{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px}
+.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.link{border:0;background:none;padding:0;min-height:0;color:var(--ink);text-decoration:underline;font-weight:400}
+
 @media(max-width:820px){
+  .drills{grid-template-columns:1fr 1fr}
+  .extreme{flex-direction:column;align-items:flex-start}
+  header{gap:12px}
+  .top{width:100%}
+  #accountBtn{position:absolute;top:16px;right:12px}
+  .wrap{position:relative}
+  dialog{padding:18px 15px}
   .wrap{padding:16px 12px 40px}
   .sheet{padding:18px 15px}
   .letters,.compose{grid-template-columns:minmax(0,1fr);gap:20px}
@@ -109,11 +139,11 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
 <div class="wrap">
 <header>
   <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2440c4"/><path d="M7 20c4-12 7-12 6-4s3 6 5 1 4-4 3 0 2 4 4 1" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>InkPad</h1>
-  <nav class="steps" role="tablist" aria-label="Steps">
+  <div class="top"><nav class="steps" role="tablist" aria-label="Steps">
     <button role="tab" data-tab="letters" aria-selected="true">Letters</button>
-    <button role="tab" data-tab="practice" aria-selected="false">Sentences</button>
+    <button role="tab" data-tab="practice" aria-selected="false">Learn</button>
     <button role="tab" data-tab="compose" aria-selected="false">Type &amp; export</button>
-  </nav>
+  </nav><button id="accountBtn">Sign in</button></div>
 </header>
 
 <main>
@@ -148,16 +178,19 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
 
 <section class="sheet" id="practice" hidden>
   <div class="head">
-    <div><h2>Now write some real sentences</h2>
-    <p>Copy the words above each line in your everyday writing. InkPad measures your spacing and letter heights, and picks up extra versions of your letters.</p></div>
+    <div><h2>Teach it how you really write</h2>
+    <p>Copy the words above each line in your everyday writing. Every line you add makes the result look more like you.</p></div>
     <span class="muted small" id="sentenceCount"></span>
   </div>
+  <div class="extreme" id="extremeBox"><div><h3>Extreme learn</h3><p id="extremeNote"></p></div><button id="extremeGo">Start</button></div>
+  <div class="drills" id="drills"></div>
+  <div class="meter" id="meter" hidden><i></i></div>
   <div class="bar" id="lettersFirst" hidden style="margin:0 0 14px"><span>Matching works much better once your lowercase letters are drawn.</span><button id="toLetters">Draw letters first</button></div>
   <div class="pad" id="linePadBox"><canvas id="linePad" aria-label="Practice writing area"></canvas></div>
   <div class="bar" id="writeBar">
     <button id="lineUndo">Undo</button><button id="lineClear">Clear</button>
     <span class="spacer"></span>
-    <button id="lineSkip">Different sentence</button>
+    <button id="extremeStop" hidden>Stop for now</button><button id="lineSkip">Skip this one</button>
     <button class="primary" id="lineCheck">Check my writing</button>
   </div>
   <div class="bar" id="reviewBar" hidden>
@@ -175,17 +208,18 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
   <div class="compose">
     <div>
       <label for="text" class="small" style="font-weight:600">Your text</label>
-      <textarea id="text">Hi! This is my own handwriting, and I only had to type it.</textarea>
+      <textarea id="text" spellcheck="false" autocorrect="off" autocomplete="off">Hi! This is my own handwriting, and I only had to type it.</textarea>
       <div class="field"><label for="ink">Ink</label><div class="swatches" id="swatches"><input type="color" id="ink" value="#1f2f8f" aria-label="Custom ink color"></div></div>
       <div class="field"><label for="paper">Background</label>
         <select id="paper"><option value="none">Transparent</option><option value="plain">Plain white paper</option><option value="lined">Lined paper</option><option value="grid">Grid paper</option></select></div>
       <div id="sliders"></div>
     </div>
     <div>
+      <p class="small muted" style="margin-bottom:8px">Don’t like a word? Click it in the image and write it yourself.</p>
       <div id="preview"></div>
       <div class="bar">
         <button class="primary" id="download">Download PNG</button><button id="copy">Copy image</button>
-        <span class="spacer"></span><button id="shuffle">Rewrite it</button>
+        <span class="spacer"></span><button id="shuffle">Shuffle letters</button>
       </div>
       <div class="status" id="composeStatus" role="status"></div>
     </div>
@@ -194,11 +228,41 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
 </main>
 
 <div class="foot">
-  <span class="small muted">Your handwriting stays in this browser. Back it up to move it to another device.</span>
+  <span class="small muted" id="where"></span>
   <span><button class="quiet" id="backup">Back up</button><button class="quiet" id="restore">Restore</button><button class="quiet" id="reset">Start over</button></span>
   <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 </div>
 </div>
+
+<dialog id="fix" aria-labelledby="fixTitle">
+  <h2 id="fixTitle"></h2>
+  <p>Write it how it should look. InkPad uses your version of this word from now on, and learns the letters in it.</p>
+  <div class="pad" id="fixBox"><canvas id="fixPad" aria-label="Rewrite area"></canvas></div>
+  <div class="status" id="fixStatus" role="status"></div>
+  <div class="bar"><button id="fixUndo">Undo</button><button id="fixClear">Clear</button><span class="spacer"></span>
+    <button id="fixForget" hidden>Forget my version</button><button id="fixCancel">Cancel</button><button class="primary" id="fixSave">Use my version</button></div>
+</dialog>
+
+<dialog id="account" aria-labelledby="accTitle">
+  <form id="accForm">
+    <h2 id="accTitle">Sign in</h2>
+    <p class="muted small" id="accIntro" style="margin-top:5px"></p>
+    <div class="field"><label for="email">Email</label><input type="email" id="email" autocomplete="email" required></div>
+    <div class="field"><label for="password">Password</label><input type="password" id="password" autocomplete="current-password" minlength="6" required></div>
+    <label class="check" id="shareNew" hidden><input type="checkbox" id="shareNewBox" checked><span>Help improve InkPad for everyone by sharing measurements: letter sizes, spacing and rough shapes. Your actual handwriting, email and text are never shared.</span></label>
+    <div class="status" id="accStatus" role="status"></div>
+    <div class="bar"><button class="primary" id="accGo">Sign in</button><button type="button" id="accClose">Cancel</button></div>
+    <p class="small" style="margin-top:16px"><button type="button" class="link" id="accSwap"></button> &nbsp; <button type="button" class="link" id="accForgot">Forgot password?</button></p>
+  </form>
+  <div id="accHome" hidden>
+    <h2>Your account</h2>
+    <p class="muted" id="accEmail" style="margin-top:5px;overflow-wrap:anywhere"></p>
+    <dl class="facts" style="grid-template-columns:1fr 1fr;margin-top:14px"><div><dt>Personal</dt><dd id="accMine"></dd></div><div><dt>Shared</dt><dd id="accShared"></dd></div></dl>
+    <label class="check"><input type="checkbox" id="shareBox"><span>Share measurements (letter sizes, spacing and rough shapes) so InkPad gets better for everyone. Your actual handwriting, email and text are never shared.</span></label>
+    <div class="status" id="homeStatus" role="status"></div>
+    <div class="bar"><button class="primary" id="accDone">Done</button><button id="signOut">Sign out</button><span class="spacer"></span><button class="quiet" id="accDelete">Delete account</button></div>
+  </div>
+</dialog>
 
 <script>
 (() => {
@@ -213,34 +277,61 @@ const LOWER = [...'abcdefghijklmnopqrstuvwxyz'], UPPER = [...'ABCDEFGHIJKLMNOPQR
 const CHARS = [...LOWER, ...UPPER, ...DIGITS, ...PUNCT];
 const NAMES = {'.':'full stop',',':'comma','!':'exclamation mark','?':'question mark',"'":'apostrophe','"':'quote mark','-':'dash',':':'colon',';':'semicolon','(':'open bracket',')':'close bracket','&':'and sign','@':'at sign','#':'hash','$':'dollar sign','%':'percent','/':'slash','+':'plus','=':'equals'};
 const KEY = 'inkpad-strokes-v2';
-const MAX_VERSIONS = 6;
+const MAX_VERSIONS = 12;
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x,y) => x-y), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
-const blank = () => ({v:2, glyphs:{}, gaps:[], pairs:{}, words:[], wobble:[], lines:0});
+const dict = () => Object.create(null);
+const blank = () => ({v:3, glyphs:dict(), whole:dict(), sizes:dict(), drill:dict(), gaps:[], pairs:dict(), words:[], wobble:[], lines:0, prog:dict()});
 
 function validData(d) {
-  if (!d || d.v !== 2 || typeof d.glyphs !== 'object' || !d.glyphs) return null;
-  const out = blank(), nums = a => Array.isArray(a) ? a.filter(Number.isFinite) : [];
-  for (const [k, list] of Object.entries(d.glyphs)) {
-    if (!Array.isArray(list)) continue;
-    const ok = list.filter(g => g && Array.isArray(g.s) && g.s.length &&
+  if (!d || (d.v !== 2 && d.v !== 3) || typeof d.glyphs !== 'object' || !d.glyphs) return null;
+  const out = blank(), nums = a => Array.isArray(a) ? a.filter(n => Number.isFinite(n) && Math.abs(n) < 50) : [];
+  const samples = list => !Array.isArray(list) ? [] : list.filter(g => g && Array.isArray(g.s) && g.s.length &&
       g.s.every(s => Array.isArray(s) && s.length >= 3 && s.length%3 === 0 && s.every(Number.isFinite)))
-      .map(g => ({s:g.s, src:g.src === 'line' ? 'line' : 'pad'}));
+      .map(g => ({s:g.s, src:['line','fix'].includes(g.src) ? g.src : 'pad', ...(g.x ? {x:+g.x||0} : {})}));
+  const old = d.v === 2;
+  for (const [k, list] of Object.entries(d.glyphs)) {
+    if (old && k.length > 1) continue;            // the first version could learn joined letters at the wrong size
+    let ok = samples(list);
+    const pads = old ? ok.filter(g => g.src === 'pad').map(g => gridOf(g.s)) : [];
+    if (pads.length) ok = ok.filter(g => g.src === 'pad' || Math.min(...pads.map(p => gridGap(p, gridOf(g.s)))) < .95);
     if (ok.length) out.glyphs[k] = ok;
   }
-  out.gaps = nums(d.gaps); out.words = nums(d.words); out.wobble = nums(d.wobble);
-  for (const [k,v] of Object.entries(d.pairs || {})) if (nums(v).length) out.pairs[k] = nums(v);
+  if (old) return out;                            // its sizes and spacing were unreliable, so measure those again
+  for (const [k, list] of Object.entries(d.whole || {})) { const ok = samples(list); if (ok.length) out.whole[k] = ok; }
+  for (const f of ['sizes','drill','pairs']) for (const [k,v] of Object.entries(d[f] || {})) if (nums(v).length) out[f][k] = nums(v);
+  for (const f of ['gaps','words','wobble']) out[f] = nums(d[f]);
+  for (const [k,v] of Object.entries(d.prog || {})) if (Number.isInteger(v) && v >= 0) out.prog[k] = v;
   out.lines = Number.isInteger(d.lines) ? d.lines : 0;
   return out;
 }
-let data;
-try { data = validData(JSON.parse(localStorage.getItem(KEY))) || blank(); } catch { data = blank(); }
-let cache = null;                       // prepared glyphs, rebuilt after each change
-function persist() {
-  cache = null;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-  catch { return false; }
+const isEmpty = d => !Object.keys(d.glyphs).length && !Object.keys(d.whole).length;
+function mergeData(a, b) {                        // keep everything learned on both devices
+  const out = validData(JSON.parse(JSON.stringify(a)));
+  for (const f of ['glyphs','whole']) for (const k of Object.keys(b[f])) {
+    const have = new Set((out[f][k]||[]).map(g => JSON.stringify(g.s)));
+    out[f][k] = [...(out[f][k]||[]), ...b[f][k].filter(g => !have.has(JSON.stringify(g.s)))].slice(-MAX_VERSIONS);
+  }
+  for (const f of ['sizes','drill','pairs']) for (const k of Object.keys(b[f])) if ((out[f][k]||[]).length < b[f][k].length) out[f][k] = b[f][k];
+  for (const f of ['gaps','words','wobble']) if (out[f].length < b[f].length) out[f] = b[f];
+  for (const k of Object.keys(b.prog)) out.prog[k] = Math.max(out.prog[k]||0, b.prog[k]);
+  out.lines = Math.max(out.lines, b.lines);
+  return out;
 }
+
+/* One store per account on this device, plus one for when nobody is signed in */
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k,v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch { return false; } };
+const storeKey = u => u ? `${KEY}:${u}` : KEY;
+const loadStore = u => { try { return validData(JSON.parse(read(storeKey(u)))) || blank(); } catch { return blank(); } };
+let uid = read('inkpad-user') || '';
+let data = blank();                     // filled in at the bottom, once everything is defined
+let meta = {seen:0, dirty:false};       // which cloud copy we last matched, and whether we have unsent changes
+const loadMeta = u => { try { return {seen:0, dirty:false, ...JSON.parse(read(storeKey(u)+':meta'))}; } catch { return {seen:0, dirty:false}; } };
+let cache = null;                       // prepared glyphs, rebuilt after each change
+let changed = () => {};                 // set by the account code
+function writeLocal() { cache = null; if (uid) write(storeKey(uid)+':meta', JSON.stringify(meta)); return write(storeKey(uid), JSON.stringify(data)); }
+function persist() { meta.dirty = true; const ok = writeLocal(); changed(); return ok; }
 const SAVE_FAIL = 'This browser would not save that. Use Back up below so you do not lose your work.';
 function say(id, msg, warn) { const e = $(id); e.textContent = msg; e.classList.toggle('warn', !!warn); }
 
@@ -320,55 +411,88 @@ function normal(ch) {
   const w = NARROW[ch] ?? (XLET.has(ch)||DESC.has(ch)||TALL.has(ch) ? .8 : 1.1);
   return {t:v[0], b:v[1], w};
 }
+/* "Shared" holds averages from other people's measurements. It fills in whatever you haven't taught yet. */
+let shared = null;
+function typical(ch) {
+  const n = normal(ch), q = shared && shared.h[ch];
+  if (!q) return n;
+  const k = q.n/(q.n+2), mix = (a,b) => a*(1-k)+b*k;
+  return {t:mix(n.t,q.t), b:mix(n.b,q.b), w:mix(n.w,q.w)};
+}
+const tallness = e => Math.max(.05, e.b-e.t);
 const sitsOnLine = ch => normal(ch).b === 0 && !DESC.has(ch) && ch !== 'Q';
 const groupOf = ch => XLET.has(ch) ? 'x' : DESC.has(ch) ? 'd' : TALL.has(ch) ? 't' : UPPER.includes(ch) ? 'U' : DIGITS.includes(ch) ? '0' : ch;
 
-/* Turn raw samples into glyphs ready to set. Letters from the single-letter pad are
-   resized to the proportions measured in real sentences. */
+/* How tall each of your letters should be, compared with a small letter.
+   Best evidence first: the sizes drill, then real lines, then the single-letter pad. */
+function heights() {
+  const raw = dict(), H = dict(), hOf = (ch, src) => (data.glyphs[ch]||[]).filter(g => g.src === src).map(g => bounds(g.s).h);
+  const padX = [...XLET].flatMap(c => hOf(c,'pad')), unit = padX.length >= 3 ? clamp(median(padX), .25, 1.8) : 1;
+  for (const ch of CHARS) {
+    const usual = tallness(typical(ch)), soft = (h,k) => usual*Math.pow(clamp(h/usual,.4,2.6), k);
+    const d = data.drill[ch]||[], l = data.sizes[ch]||[], p = hOf(ch,'pad');
+    if (d.length) raw[ch] = soft(median(d), d.length > 1 ? .95 : .8);
+    else if (l.length) raw[ch] = soft(median(l), l.length > 2 ? .85 : .65);
+    H[ch] = {usual, pad:p.length ? soft(median(p)/unit, .4) : 0};
+  }
+  const out = dict();
+  for (const ch of CHARS) {
+    if (raw[ch]) { out[ch] = raw[ch]; continue; }
+    const kin = /[a-z0-9]/i.test(ch) ? CHARS.filter(c => raw[c] && groupOf(c) === groupOf(ch)).map(c => raw[c]/H[c].usual) : [];
+    out[ch] = kin.length ? H[ch].usual*median(kin) : H[ch].pad || H[ch].usual;
+  }
+  out.unit = unit;
+  return out;
+}
+
+/* Turn raw samples into glyphs ready to set, all brought to a consistent size */
 function prepared() {
   if (cache) return cache;
-  const hs = (src, test) => { const o = []; for (const ch of CHARS) if (test(ch)) for (const g of data.glyphs[ch]||[]) if (g.src === src) o.push(bounds(g.s).h); return o; };
-  const padX = hs('pad', c => XLET.has(c)), unit = padX.length >= 3 ? clamp(median(padX), .5, 1.7) : 1;
-  const own = {}, group = {};
+  const H = heights(), out = dict(), ext = dict();
+  const finish = (s, g) => { const b = bounds(s); s = mapStrokes(s,(x,y) => [x-b.l,y]); return {s, w:b.w, o:outline(s), g}; };
   for (const ch of CHARS) {
-    if (!/[a-z0-9]/i.test(ch)) continue;
-    const line = hs('line', c => c === ch), pad = hs('pad', c => c === ch);
-    if (line.length && pad.length && median(pad) > .2) {
-      own[ch] = clamp(median(line)/(median(pad)/unit), .65, 1.5);
-      (group[groupOf(ch)] ||= []).push(own[ch]);
-    }
-  }
-  const out = {};
-  for (const [key, list] of Object.entries(data.glyphs)) {
-    out[key] = list.map(g => {
-      let s = g.s;
-      if (g.src === 'pad') {
-        const k = (own[key] ?? (group[groupOf(key)] ? median(group[groupOf(key)]) : 1))/unit;
-        const drop = sitsOnLine(key) ? bounds(s).b*.75 : 0;      // settle floating letters onto the line
-        s = mapStrokes(s, (x,y) => [x*k, (y-drop)*k]);
-      }
-      const b = bounds(s);
-      s = mapStrokes(s, (x,y) => [x-b.l, y]);
-      return {s, w:b.w, o:outline(s)};
+    const list = data.glyphs[ch]; if (!list) continue;
+    out[ch] = list.map(g => {
+      const b = bounds(g.s), big = H[ch] > .45;
+      const k = big && b.h > .05 ? H[ch]/b.h*clamp(Math.pow(b.h/H[ch], .1), .95, 1.05) : g.src === 'pad' ? clamp(1/H.unit, .7, 1.6) : 1;
+      const drop = sitsOnLine(ch) ? b.b*.85 : 0;             // settle floating letters onto the line
+      return finish(mapStrokes(g.s,(x,y) => [x*k,(y-drop)*k]), g);
     });
+    const bs = out[ch].map(g => bounds(g.s)); ext[ch] = {t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), w:median(bs.map(b=>b.w))};
   }
+  const extent = ch => ext[ch] || (n => ({t:n.t, b:n.b, w:n.w}))(typical(ch));
+  // joined letters and whole words are sized from the letters inside them
+  const fit = (key, g, strict) => {
+    let t = 9, b = -9, w = -.25; for (const ch of key) { const e = extent(ch); t = Math.min(t,e.t); b = Math.max(b,e.b); w += e.w+.25; }
+    const q = bounds(g.s), k = (b-t)/Math.max(q.h,.1), ratio = q.w*k/w;
+    if (strict && (ratio < .5 || ratio > 1.4)) return null;  // the wrong strokes got attached to this one
+    const flat = [...key].every(sitsOnLine) ? q.b*.85 : 0;
+    return finish(mapStrokes(g.s,(x,y) => [x*k,(y-flat)*k]), g);
+  };
+  for (const key of Object.keys(data.glyphs)) if (key.length > 1) { const ok = data.glyphs[key].map(g => fit(key,g,true)).filter(Boolean); if (ok.length) out[key] = ok; }
+  const whole = dict();
+  for (const key of Object.keys(data.whole)) whole[key] = data.whole[key].map(g => fit(key,g,false));
   const joins = Object.keys(out).filter(k => k.length > 1).sort((a,b) => b.length-a.length);
-  const gap = data.gaps.length >= 4 ? clamp(median(data.gaps), -.1, 1.1) : .3;
-  const word = data.words.length >= 2 ? clamp(median(data.words), .45, 2.6) : 1.05;
+  const gap = data.gaps.length >= 4 ? clamp(median(data.gaps), -.1, 1.1) : shared?.g ?? .3;
+  const word = data.words.length >= 2 ? clamp(median(data.words), .45, 2.6) : shared?.w ?? 1.05;
   const wobble = data.wobble.length >= 6 ? clamp(median(data.wobble.map(Math.abs))*1.2, .015, .14) : .05;
-  return cache = {glyphs:out, joins, gap, word, wobble};
+  return cache = {glyphs:out, whole, joins, gap, word, wobble, extent};
 }
 
 /* ---------- Setting type in your handwriting ---------- */
 function rng(seed) { return () => { seed = seed+0x6D2B79F5|0; let t = Math.imul(seed^seed>>>15, 1|seed); t = t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const tidy = t => t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/\t/g,'    ').replace(/\r/g,'').replace(/\u00a0/g,' ');
 
+const coreOf = w => (w.match(/[a-z0-9](?:.*[a-z0-9])?/i)||[''])[0];
 function compose(text, maxW, opt) {     // widths in letter units; returns placed glyphs per line
   const P = prepared(), rand = rng(opt.seed), decks = {}, missing = new Set();
   const pick = key => {                 // go through every version before repeating one
-    const n = P.glyphs[key].length; let d = decks[key];
+    const all = P.glyphs[key], n = all.length; let d = decks[key];
     if (!d || !d.left.length) {
-      const left = [...Array(n).keys()].sort(() => rand()-.5);
+      let left = [...Array(n).keys()];
+      const good = left.filter(i => !(all[i].g.x > 1)); if (good.length) left = good;     // skip versions you keep rewriting
+      left = [...left, ...left.filter(i => all[i].g.src === 'fix')];                      // favour ones you corrected
+      left.sort(() => rand()-.5);
       if (d && n > 1 && left[left.length-1] === d.last) left.reverse();
       d = decks[key] = {left, last:-1};
     }
@@ -376,29 +500,31 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
   };
   const setWord = word => {
     const items = []; let x = 0, prev = null, i = 0;
+    const core = coreOf(word), at = core && P.whole[core] ? word.indexOf(core) : -1;
     while (i < word.length) {
-      let key = word[i];
-      const join = P.joins.find(j => word.startsWith(j, i) && ([...j].some(c => !P.glyphs[c]) || rand() < .8));
-      if (join) key = join; else key = String.fromCodePoint(word.codePointAt(i));
+      let key = word[i], own = null;
+      if (i === at) { key = core; const l = P.whole[core]; own = l[Math.floor(rand()*l.length)]; }
+      const join = own ? null : P.joins.find(j => word.startsWith(j, i) && ([...j].some(c => !P.glyphs[c]) || rand() < .8));
+      if (join) key = join; else if (!own) key = String.fromCodePoint(word.codePointAt(i));
       let g;
-      if (P.glyphs[key]) {
-        const src = pick(key), m = opt.loose;
+      if (own || P.glyphs[key]) {
+        const src = own || pick(key), m = own ? opt.loose*.5 : opt.loose;
         const rot = (rand()-.5)*.055*m, sx = 1+(rand()-.5)*.09*m, sy = 1+(rand()-.5)*.09*m;
         const a = .028*m, p1 = rand()*7, p2 = rand()*7, cx = src.w/2;
         const s = mapStrokes(src.s, (X,Y) => {
           const u = (X-cx)*sx + a*Math.sin(Y*2.3+p1), v = Y*sy + a*Math.sin(X*2.6+p2);
           return [cx+u-v*rot, v+u*rot];
         });
-        const b = bounds(s); g = {s:mapStrokes(s,(X,Y) => [X-b.l,Y]), w:b.w, key};
+        const b = bounds(s); g = {s:mapStrokes(s,(X,Y) => [X-b.l,Y]), w:b.w, key, ref:src.g};
         g.o = outline(g.s);
       } else {
         missing.add(key);
-        const w = Math.max(.25, normal(key).w)*1.05;
+        const w = Math.max(.25, typical(key).w)*1.05;
         g = {font:key, w, key, o:null};
       }
       if (prev) {
         let want = P.gap;
-        const pr = data.pairs[prev.key.slice(-1)+key[0]];
+        const pk = prev.key.slice(-1)+key[0], pr = data.pairs[pk] || (shared?.p[pk] !== undefined && [shared.p[pk]]);
         if (pr) want = want*.4 + clamp(median(pr),-.3,1.3)*.6;
         want += opt.spacing + (rand()-.5)*.09*opt.loose;
         const n = prev.o && g.o ? nearest(prev.o, g.o) : null;
@@ -407,11 +533,11 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
       }
       g.x = x; items.push(g); prev = g; i += key.length;
     }
-    return {items, w:prev ? x+prev.w : 0};
+    return {items, w:prev ? x+prev.w : 0, text:word};
   };
   const lines = [];
   for (const para of text.split('\n')) {
-    let line = {items:[], w:0}, pending = 0;
+    let line = {items:[], w:0, words:[]}, pending = 0;
     for (const tok of para.split(/( +)/)) {
       if (!tok) continue;
       if (tok[0] === ' ') { pending = tok.length*(P.word+opt.spacing*1.5)*(1+(rand()-.5)*.22*opt.loose); continue; }
@@ -422,7 +548,8 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
         chunks.push(setWord(part));
       }
       for (const w of chunks) {
-        if (line.items.length && (line.w+pending+w.w > maxW || chunks.length > 1)) { lines.push(line); line = {items:[], w:0}; pending = 0; }
+        if (line.items.length && (line.w+pending+w.w > maxW || chunks.length > 1)) { lines.push(line); line = {items:[], w:0, words:[]}; pending = 0; }
+        line.words.push({x:line.w+pending, w:w.w, text:w.text, items:w.items});
         for (const g of w.items) { g.x += line.w+pending; line.items.push(g); }
         line.w += pending+w.w; pending = 0;
       }
@@ -569,17 +696,180 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'z' && (e.ctrlKey||e.metaKey)) { e.preventDefault(); lp.undo(); }
 });
 
-/* ---------- Step 2: sentences ---------- */
-const SENTENCES = [
-  'The quick brown fox jumps over the lazy dog.',
-  'Pack my box with five dozen jugs of water.',
-  'How are you? I am fine, thanks!',
-  'We should meet at the station before nine.',
-  'Kim and Zoe left early on Friday morning.',
-  'Room 407 is free from 12:30 until 5:45.',
-  'Yes, just bring some bread and really good cheese.'
+/* ---------- Learning from lines of writing ---------- */
+/* Work out which strokes make which letter, given that we know the sentence. */
+function gridOf(strokes) {
+  const b = bounds(strokes), m = Math.max(b.w,b.h,.1), cx = (b.l+b.r)/2, cy = (b.t+b.b)/2, g = new Float64Array(49); let sum = 0;
+  for (const s of strokes) for (let i=0; i<s.length; i+=3) {
+    const n = i ? Math.max(1, Math.ceil(Math.hypot(s[i]-s[i-3],s[i+1]-s[i-2])/(m*.06))) : 1;
+    for (let k=1; k<=n; k++) {
+      const x = i ? s[i-3]+(s[i]-s[i-3])*k/n : s[i], y = i ? s[i-2]+(s[i+1]-s[i-2])*k/n : s[i+1];
+      const gx = ((x-cx)/m+.5)*6, gy = ((y-cy)/m+.5)*6, x0 = Math.floor(gx), y0 = Math.floor(gy);
+      for (let a=0; a<2; a++) for (let d=0; d<2; d++) { const q = (y0+d)*7+x0+a; if (x0+a<7 && y0+d<7 && q<49) g[q] += (a?gx-x0:1-gx+x0)*(d?gy-y0:1-gy+y0); }
+      sum++;
+    }
+  }
+  return g.map(v => v/sum);
+}
+const gridGap = (a, b) => { let d = 0; for (let i=0; i<49; i++) d += Math.abs(a[i]-b[i]); return d; };
+/* Find the best reading of one row at each possible writing size */
+function matchRow(strokes, text, base, u, scales) {
+  const chars = [...text].filter(c => c !== ' '), starts = new Set(); let n = 0;
+  for (const w of text.split(' ')) { starts.add(n); n += w.length; }
+  // group late dots and crossbars with the letter they belong to
+  const groups = [];
+  for (const s of strokes) {
+    const b = bounds([s]), last = groups[groups.length-1], mid = (b.l+b.r)/2;
+    if (last && mid < last.b.l-.08*u) {
+      let best = null, bd = 1e9;
+      for (const g of groups) { const c = (g.b.l+g.b.r)/2, d = Math.max(0, g.b.l-mid, mid-g.b.r)+Math.abs(c-mid)*.25; if (d < bd) { bd = d; best = g; } }
+      best.s.push(s); best.b = bounds(best.s);
+    } else groups.push({s:[s], b});
+  }
+  const G = groups.length, N = chars.length;
+  if (G < starts.size) return null;
+  // people drift off the printed line, so use the line the letters actually sit on
+  const feet = groups.filter(g => g.b.h > .3*u).map(g => g.b.b);
+  if (feet.length > 2) base = clamp(median(feet), base-.7*u, base+.5*u);
+  const gaps = []; for (let i=1; i<G; i++) gaps.push(groups[i].b.l - Math.max(...groups.slice(Math.max(0,i-3),i).map(g => g.b.r)));
+  const sorted = [...gaps].sort((a,b) => b-a), W = starts.size-1;
+  const cut = W ? (sorted[W-1]+(sorted[W] ?? 0))/2 : 1e9;
+  const P = prepared().glyphs, look = {};
+  for (const ch of new Set(chars)) {
+    const list = P[ch];
+    if (list) { const bs = list.map(g => bounds(g.s)); look[ch] = {w:median(bs.map(b=>b.w)), t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), grids:list.map(g => gridOf(g.s))}; }
+    else { const g = shared?.s[ch]; look[ch] = {...typical(ch), grids:g && [g], faint:true}; }
+  }
+  // a joined piece much wider than its letters has swallowed a neighbour ("yo" that is really "you")
+  const oddWidth = (j,m,w) => { let e = -.25; for (let q=0; q<m; q++) e += look[chars[j+q]].w+.25; return w > e*1.35 || w < e*.55; };
+  const merged = {};
+  const merge = (i,k) => merged[i+','+k] ||= (() => { const s = groups.slice(i,i+k).flatMap(g => g.s); return {s, b:bounds(s), g:gridOf(s)}; })();
+  const found = [];
+  for (const scale of scales) {
+    let best = null;
+    const U = u*scale, cost = Array.from({length:G+1}, () => new Float64Array(N+1).fill(1e9)), from = Array.from({length:G+1}, () => []);
+    cost[0][0] = 0;
+    for (let i=0; i<G; i++) for (let j=0; j<N; j++) {
+      const c0 = cost[i][j]; if (c0 >= 1e9) continue;
+      let edge = 0;
+      if (i) edge = starts.has(j) ? (gaps[i-1] < cut ? 2.5 : 0) : (gaps[i-1] > cut ? 2.5 : gaps[i-1] < .03*u ? .35 : 0);   // touching strokes usually belong together
+      const tryIt = (k, m) => {
+        const M = merge(i,k); let w = 0, t = 0, b = -9, shape = 0;
+        for (let q=0; q<m; q++) { const L = look[chars[j+q]]; w += L.w+(q?.28:0); t = Math.min(t,L.t); b = Math.max(b,L.b); }
+        let c = Math.abs(M.b.w/U-w)*(m>1?.6:1) + Math.abs((M.b.t-base)/U-t)*.9 + Math.abs((M.b.b-base)/U-b)*.9;
+        if (m === 1 && look[chars[j]].grids) shape = Math.min(...look[chars[j]].grids.map(g => gridGap(g,M.g)))*.7;
+        else shape = m === 1 ? .5 : .3;
+        for (let q=1; q<k; q++) { const gp = gaps[i+q-1]; if (gp > 0) c += gp/U*3; if (gp > cut) c += 3; }
+        c += shape + (m-1)*.75; 
+        if (c0+edge+c < cost[i+k][j+m]) { cost[i+k][j+m] = c0+edge+c; from[i+k][j+m] = {k, m, c}; }
+      };
+      for (let k=1; k<=5 && i+k<=G; k++) tryIt(k,1);
+      for (let m=2; m<=12 && j+m<=N && !starts.has(j+m-1); m++) for (let k=1; k<=(m<5?4:2) && i+k<=G; k++) tryIt(k,m);
+    }
+    if (cost[G][N] < 1e9 && (!best || cost[G][N] < best.cost)) {
+      const segs = []; let i = G, j = N;
+      while (i > 0) { const f = from[i][j]; i -= f.k; j -= f.m; const M = merge(i,f.k); segs.unshift({key:chars.slice(j,j+f.m).join(''), s:M.s, first:starts.has(j), off:f.c > (f.m>1 ? 1.35+f.m*.25 : look[chars[j]].faint ? 1.8 : 1.25) || (f.m>1 && oddWidth(j,f.m,M.b.w/U))}); }
+      best = {cost:cost[G][N], segs, scale, base};
+    }
+    found.push(best);
+  }
+  return found.some(Boolean) ? found : null;
+}
+/* Read a whole page: every row shares one writing size, which stops short rows going wrong */
+const SCALES = [.38,.48,.6,.74,.9,1.08,1.3,1.6];
+function readRows(strokes, rows, u) {
+  const by = rows.map(() => []);
+  for (const s of strokes) { let k = 0, d = 1e9; rows.forEach((r,i) => { const q = Math.abs(s[1]-(r.base-.7*u)); if (q < d) { d = q; k = i; } }); by[k].push(s); }
+  const all = [];
+  for (let i=0; i<rows.length; i++) {
+    if (!by[i].length) return {error:`Write “${rows[i].text}” on its line first.`};
+    const m = matchRow(by[i], rows[i].text, rows[i].base, u, SCALES);
+    if (!m) return {error:`InkPad could not match your writing to “${rows[i].text}”. Leave a clear space between words, or clear and try again.`};
+    all.push(m);
+  }
+  let pick = -1, low = 1e9;
+  SCALES.forEach((q,i) => { if (all.every(m => m[i])) { const c = all.reduce((a,m) => a+m[i].cost, 0); if (c < low) { low = c; pick = i; } } });
+  if (pick < 0) return {error:'InkPad could not match that. Clear it and try again with a bit more space between words.'};
+  return {segs:all.flatMap((m,row) => m[pick].segs.map(g => ({...g, row, scale:m[pick].scale, base:m[pick].base})))};
+}
+
+/* Store what a page of writing shows: letter shapes, sizes, spacing, joins, drift */
+function learnFrom(segs, rows, u, drill, src) {
+  const P = prepared(), good = segs.filter(g => !g.off); if (!good.length) return 0;
+  // small-letter height: every letter votes, since we know how tall each should be next to an "x"
+  const vote = list => list.flatMap(g => {
+    if (g.key.length > 1) return [];
+    const h = tallness(P.extent(g.key)), v = bounds(g.s).h/(XLET.has(g.key) ? 1 : h);
+    return h < .6 ? [] : XLET.has(g.key) ? [v,v,v] : [v];
+  });
+  const votes = vote(good), S = votes.length ? median(votes) : u*good[0].scale;
+  let kept = 0;
+  rows.forEach((r, ri) => {
+    const row = segs.filter(g => g.row === ri), ok = row.filter(g => !g.off); if (!ok.length) return;
+    const v = vote(ok), xh = v.length >= 6 ? clamp(median(v), S*.85, S*1.18) : S;
+    const feet = ok.filter(g => [...g.key].every(sitsOnLine)).map(g => { const b = bounds(g.s); return [(b.l+b.r)/2, b.b]; }), sl = [];
+    for (let a=0; a<feet.length; a++) for (let b=a+1; b<feet.length; b++) if (Math.abs(feet[b][0]-feet[a][0]) > xh*2) sl.push((feet[b][1]-feet[a][1])/(feet[b][0]-feet[a][0]));
+    const m = sl.length > 3 ? clamp(median(sl),-.15,.15) : 0, q = feet.length ? median(feet.map(f => f[1]-m*f[0])) : row[0].base;
+    feet.forEach(f => data.wobble.push(+((f[1]-m*f[0]-q)/xh).toFixed(3)));
+    let prev = null;
+    for (const g of row) {
+      if (g.off) { prev = null; continue; }
+      const rel = mapStrokes(g.s,(x,y) => [x/xh, (y-(m*x+q))/xh]), b = bounds(rel), o = outline(rel);
+      if (prev) {
+        const d = nearest(prev.o, o) ?? b.l-prev.b.r;
+        if (g.first) { if (d > 0) data.words.push(+d.toFixed(3)); }
+        else { data.gaps.push(+d.toFixed(3)); const pk = prev.key.slice(-1)+g.key[0], pr = data.pairs[pk] ||= []; pr.push(+d.toFixed(3)); if (pr.length > 8) pr.shift(); }
+      }
+      if (g.key.length === 1 && b.h > .2) { const z = (drill ? data.drill : data.sizes)[g.key] ||= []; z.push(+b.h.toFixed(3)); if (z.length > 12) z.shift(); }
+      addSample(data.glyphs, g.key, {s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src});
+      prev = {key:g.key, b, o}; kept++;
+    }
+  });
+  for (const k of ['gaps','words','wobble']) data[k] = data[k].slice(-400);
+  return kept;
+}
+function addSample(where, key, g) {
+  const list = where[key] ||= []; list.push(g);
+  if (list.length > MAX_VERSIONS) {              // drop a disliked one first, then the oldest from the biggest source
+    let i = list.findIndex(z => z.x > 1);
+    if (i < 0) { const lines = list.filter(z => z.src === 'line').length; i = list.findIndex(z => z.src === (lines > 5 ? 'line' : 'pad')); }
+    list.splice(Math.max(0,i),1);
+  }
+}
+
+/* ---------- Step 2: drills ---------- */
+const DRILLS = {
+  sizes:{name:'Letter sizes', note:'How tall each letter is', list:[
+    'ah be cl do ef','gx hu ip ja ko','la mt nd ob pe','qu rh st to ub','va wd xi ya zl',
+    'Aa Bo Ca Do Ea','Fa Go Ha Io Ja','Ka Lo Ma No Oa','Pa Qu Ra So Ta','Ua Vo Wa Xo Ya Za','a1 e2 o3 a4 e5','o6 a7 e8 o9 a0']},
+  spacing:{name:'Spacing', note:'Gaps between letters and words', list:[
+    'minimum illness will','a bit of it is on us','To Yes We Va Fa Pa','fly away my lovely','room look book moon',
+    'I am in. So, are we?','rn cl vv nn ll oo','it is up to me to go','happy little puppy','a cat, a dog, a fox.']},
+  combos:{name:'Combos', note:'Pairs you join together', list:[
+    'the that this then','ing ring sing thing','and end hand under','er her very over','tion nation action','ou you out young our',
+    'ea ee eat see tree','wh why what when','ch sh much ship','st str stop first','qu quick quiet','an on in any only',
+    'my by yes way','ll tt ss all better','oo ow good down now','ck ke back like make','fi fr fo first from for','re ar or are more']},
+  sentences:{name:'Sentences', note:'Everyday writing', list:[
+    'The quick brown fox jumps over the lazy dog.','Pack my box with five dozen jugs of water.','How are you? I am fine, thanks!',
+    'We should meet at the station before nine.','Kim and Zoe left early on Friday morning.','Room 407 is free from 12:30 until 5:45.',
+    'Yes, just bring some bread and really good cheese.']}
+};
+const EXTREME = [
+  DRILLS.sentences.list[0], 'For this question I used the following method.', 'First I did this, then I checked my answer.',
+  'ah be cl do ef gx hu', 'My brother jumped over the frozen puddle.', 'the that this then there', 'What time does the next train leave?',
+  'ip ja ko la mt nd ob', 'We walked home because the bus was late.', 'Vera and Liz quietly fixed the broken gate.',
+  'ing ring sing thing going', 'I think it might rain again this evening.', 'pe qu rh st to ub va', 'She always keeps a spare key in the kitchen.',
+  'you your out our about', 'Aa Bb Cc Dd Ee Ff', 'Jack bought six big boxes of wax crayons.', 'Gg Hh Ii Jj Kk Ll', 'They have never been to the zoo before.',
+  'Mm Nn Oo Pp Qq Rr', 'and end hand under find', 'Ss Tt Uu Vv Ww Xx Yy Zz', 'Please write your name and address clearly.',
+  '10 21 32 43 54 65 76 87 98', 'Only a few people knew about the hidden path.', 'If you want, we can start over tomorrow.',
+  'Exactly half of the group agreed with him.', 'Do you know why the sky looks blue?', 'Thank you so much for all of your help!',
+  'Every word I write makes this look more like me.'
 ];
-let which = data.lines % SENTENCES.length, rows = [], review = null;
+let mode = 'sentences', extreme = false, rows = [], review = null;
+const listNow = () => extreme ? EXTREME : DRILLS[mode].list, modeKey = () => extreme ? 'extreme' : mode;
+const stepNow = () => (data.prog[modeKey()]||0) % listNow().length;
+const promptNow = () => listNow()[stepNow()];
+const isSizeDrill = () => mode === 'sizes' && !extreme || extreme && /^(\w\w? ){3,}/.test(promptNow());
 const pl = new Pad($('linePad'), (c, p) => {
   const u = p.u;
   for (const r of rows) {
@@ -600,95 +890,31 @@ const pl = new Pad($('linePad'), (c, p) => {
 function layRows() {
   const w = $('linePadBox').clientWidth; if (!w || pl.strokes.length) return;
   const u = w < 560 ? 27 : 33, max = Math.max(7, Math.floor(w/(u*1.45))), lines = []; let cur = '';
-  for (const word of SENTENCES[which].split(' ')) { if (cur && (cur+' '+word).length > max) { lines.push(cur); cur = word; } else cur = cur ? cur+' '+word : word; }
+  for (const word of promptNow().split(' ')) { if (cur && (cur+' '+word).length > max) { lines.push(cur); cur = word; } else cur = cur ? cur+' '+word : word; }
   lines.push(cur);
+  pl.el.setAttribute('aria-label', 'Write: '+lines.join(' / '));
   const pitch = u*4.9; rows = lines.map((text,i) => ({text, base:i*pitch+u*3.4}));
   const h = lines.length*pitch+u*.3; pl.u = u; pl.el.style.width = w+'px'; pl.el.style.height = h+'px'; pl.size(w, h);
 }
 
-/* Work out which strokes make which letter, given that we know the sentence. */
-function gridOf(strokes) {
-  const b = bounds(strokes), m = Math.max(b.w,b.h,.1), cx = (b.l+b.r)/2, cy = (b.t+b.b)/2, g = new Float64Array(49); let sum = 0;
-  for (const s of strokes) for (let i=0; i<s.length; i+=3) {
-    const n = i ? Math.max(1, Math.ceil(Math.hypot(s[i]-s[i-3],s[i+1]-s[i-2])/(m*.06))) : 1;
-    for (let k=1; k<=n; k++) {
-      const x = i ? s[i-3]+(s[i]-s[i-3])*k/n : s[i], y = i ? s[i-2]+(s[i+1]-s[i-2])*k/n : s[i+1];
-      const gx = ((x-cx)/m+.5)*6, gy = ((y-cy)/m+.5)*6, x0 = Math.floor(gx), y0 = Math.floor(gy);
-      for (let a=0; a<2; a++) for (let d=0; d<2; d++) { const q = (y0+d)*7+x0+a; if (x0+a<7 && y0+d<7 && q<49) g[q] += (a?gx-x0:1-gx+x0)*(d?gy-y0:1-gy+y0); }
-      sum++;
-    }
-  }
-  return g.map(v => v/sum);
-}
-function matchRow(strokes, text, base, u) {
-  const chars = [...text].filter(c => c !== ' '), starts = new Set(); let n = 0;
-  for (const w of text.split(' ')) { starts.add(n); n += w.length; }
-  // group late dots and crossbars with the letter they belong to
-  const groups = [];
-  for (const s of strokes) {
-    const b = bounds([s]), last = groups[groups.length-1], mid = (b.l+b.r)/2;
-    if (last && mid < last.b.l-.08*u) {
-      let best = null, bd = 1e9;
-      for (const g of groups) { const c = (g.b.l+g.b.r)/2, d = Math.max(0, g.b.l-mid, mid-g.b.r)+Math.abs(c-mid)*.25; if (d < bd) { bd = d; best = g; } }
-      best.s.push(s); best.b = bounds(best.s);
-    } else groups.push({s:[s], b});
-  }
-  const G = groups.length, N = chars.length;
-  if (G < starts.size) return null;
-  const gaps = []; for (let i=1; i<G; i++) gaps.push(groups[i].b.l - Math.max(...groups.slice(Math.max(0,i-3),i).map(g => g.b.r)));
-  const sorted = [...gaps].sort((a,b) => b-a), W = starts.size-1;
-  const cut = W ? (sorted[W-1]+(sorted[W] ?? 0))/2 : 1e9;
-  const P = prepared().glyphs, look = {};
-  for (const ch of new Set(chars)) {
-    const list = P[ch];
-    if (list) { const bs = list.map(g => bounds(g.s)); look[ch] = {w:median(bs.map(b=>b.w)), t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), grids:list.map(g => gridOf(g.s))}; }
-    else look[ch] = normal(ch);
-  }
-  const merged = {};
-  const merge = (i,k) => merged[i+','+k] ||= (() => { const s = groups.slice(i,i+k).flatMap(g => g.s); return {s, b:bounds(s), g:gridOf(s)}; })();
-  let best = null;
-  for (const scale of [.55,.7,.85,1,1.2,1.45]) {
-    const U = u*scale, cost = Array.from({length:G+1}, () => new Float64Array(N+1).fill(1e9)), from = Array.from({length:G+1}, () => []);
-    cost[0][0] = 0;
-    for (let i=0; i<G; i++) for (let j=0; j<N; j++) {
-      const c0 = cost[i][j]; if (c0 >= 1e9) continue;
-      let edge = 0;
-      if (i) edge = starts.has(j) ? (gaps[i-1] < cut ? 2.5 : 0) : (gaps[i-1] > cut ? 2.5 : gaps[i-1] < .03*u ? .35 : 0);   // touching strokes usually belong together
-      const tryIt = (k, m) => {
-        const M = merge(i,k); let w = 0, t = 0, b = -9, shape = 0;
-        for (let q=0; q<m; q++) { const L = look[chars[j+q]]; w += L.w+(q?.28:0); t = Math.min(t,L.t); b = Math.max(b,L.b); }
-        let c = Math.abs(M.b.w/U-w)*(m>1?.6:1) + Math.abs((M.b.t-base)/U-t)*.9 + Math.abs((M.b.b-base)/U-b)*.9;
-        if (m === 1 && look[chars[j]].grids) shape = Math.min(...look[chars[j]].grids.map(g => g.reduce((a,v,z) => a+Math.abs(v-M.g[z]),0)))*.7;
-        else shape = m === 1 ? .5 : .3;
-        for (let q=1; q<k; q++) { const gp = gaps[i+q-1]; if (gp > 0) c += gp/U*3; if (gp > cut) c += 3; }
-        c += shape + (m-1)*.75; 
-        if (c0+edge+c < cost[i+k][j+m]) { cost[i+k][j+m] = c0+edge+c; from[i+k][j+m] = {k, m, c}; }
-      };
-      for (let k=1; k<=5 && i+k<=G; k++) tryIt(k,1);
-      for (let m=2; m<=12 && j+m<=N && !starts.has(j+m-1); m++) for (let k=1; k<=(m<5?4:2) && i+k<=G; k++) tryIt(k,m);
-    }
-    if (cost[G][N] < 1e9 && (!best || cost[G][N] < best.cost)) {
-      const segs = []; let i = G, j = N;
-      while (i > 0) { const f = from[i][j]; i -= f.k; j -= f.m; const M = merge(i,f.k); segs.unshift({key:chars.slice(j,j+f.m).join(''), s:M.s, first:starts.has(j), off:f.c > (f.m>1 ? 1.35+f.m*.25 : look[chars[j]].grids ? 1.25 : 1.8)}); }
-      best = {cost:cost[G][N], segs, scale};
-    }
-  }
-  return best;
-}
 $('lineCheck').onclick = () => {
-  const u = pl.u, by = rows.map(() => []);
-  for (const s of pl.strokes) { let k = 0, d = 1e9; rows.forEach((r,i) => { const q = Math.abs(s[1]-(r.base-.7*u)); if (q < d) { d = q; k = i; } }); by[k].push(s); }
-  const out = [];
-  for (let i=0; i<rows.length; i++) {
-    const quote = `“${rows[i].text}”`;
-    if (!by[i].length) { say('lineStatus', `Write ${quote} on its line first.`, true); return; }
-    const m = matchRow(by[i], rows[i].text, rows[i].base, u);
-    if (!m) { say('lineStatus', `InkPad could not match your writing to ${quote}. Leave a clear space between words, or clear and try again.`, true); return; }
-    m.segs.forEach(g => out.push({...g, row:i, scale:m.scale}));
-  }
-  review = out; pl.locked = true; $('writeBar').hidden = true; $('reviewBar').hidden = false; pl.draw();
+  const got = readRows(pl.strokes, rows, pl.u);
+  if (got.error) { say('lineStatus', got.error, true); return; }
+  if (extreme) { finishPage(got.segs); return; }
+  review = got.segs; pl.locked = true; $('writeBar').hidden = true; $('reviewBar').hidden = false; pl.draw();
   say('lineStatus', 'Is each piece labelled with the right letter? Tap any wrong one to leave it out.');
 };
+function finishPage(segs) {
+  const kept = learnFrom(segs, rows, pl.u, isSizeDrill(), 'line'), total = segs.length, n = listNow().length;
+  if (!kept) { if (review) endReview(); say('lineStatus','Nothing there was clear enough to learn from. Clear it and try again.',true); return; }
+  data.lines++; data.prog[modeKey()] = (data.prog[modeKey()]||0)+1;
+  const done = data.prog[modeKey()] % n === 0, ok = persist();
+  if (review) endReview(); pl.clear();
+  let msg = `Learned ${kept} of ${total} pieces.`+(kept < total ? ' The unclear ones were left out.' : '');
+  if (done) { msg = extreme ? 'Extreme learn finished. Go to Type & export to see the difference.' : `That is the whole ${DRILLS[mode].name.toLowerCase()} set. Try another one.`; extreme = false; }
+  layRows(); showFacts(); say('lineStatus', ok ? msg : SAVE_FAIL, !ok);
+  if (extreme) $('linePadBox').scrollIntoView({block:'nearest'});
+}
 pl.onTap = (x,y) => {
   let hit = null, bd = 16;
   for (const g of review) { const b = bounds(g.s), base = rows[g.row].base; if (y < base-2.5*pl.u || y > base+1.7*pl.u) continue; const d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd) { bd = d; hit = g; } }
@@ -697,47 +923,30 @@ pl.onTap = (x,y) => {
 function endReview() { review = null; pl.locked = false; $('writeBar').hidden = false; $('reviewBar').hidden = true; pl.draw(); }
 $('toLetters').onclick = () => showTab('letters');
 $('reviewBack').onclick = () => { endReview(); say('lineStatus',''); };
-$('reviewSave').onclick = () => {
-  let kept = 0;
-  // size of a small letter on each line; very short lines borrow the size from the others
-  const sizes = rows.map((r,ri) => review.filter(g => g.row === ri && !g.off && XLET.has(g.key)).map(g => bounds(g.s).h));
-  const solid = sizes.filter(a => a.length >= 3).map(median), every = sizes.flat();
-  const usual = solid.length ? median(solid) : every.length >= 2 ? median(every) : 0;
-  rows.forEach((r, ri) => {
-    const segs = review.filter(g => g.row === ri), good = segs.filter(g => !g.off);
-    if (!good.length) return;
-    const xh = sizes[ri].length >= 3 ? median(sizes[ri]) : usual || pl.u*segs[0].scale;
-    // the line you actually wrote on: a robust straight fit through the feet of the letters
-    const feet = good.filter(g => [...g.key].every(sitsOnLine)).map(g => { const b = bounds(g.s); return [(b.l+b.r)/2, b.b]; }), sl = [];
-    for (let a=0; a<feet.length; a++) for (let b=a+1; b<feet.length; b++) if (Math.abs(feet[b][0]-feet[a][0]) > xh*2) sl.push((feet[b][1]-feet[a][1])/(feet[b][0]-feet[a][0]));
-    const m = sl.length > 3 ? clamp(median(sl),-.15,.15) : 0, q = feet.length ? median(feet.map(f => f[1]-m*f[0])) : r.base;
-    feet.forEach(f => data.wobble.push(+((f[1]-m*f[0]-q)/xh).toFixed(3)));
-    let prev = null;
-    for (const g of segs) {
-      if (g.off) { prev = null; continue; }
-      const rel = mapStrokes(g.s,(x,y) => [x/xh, (y-(m*x+q))/xh]), b = bounds(rel), o = outline(rel);
-      if (prev) {
-        const d = nearest(prev.o, o) ?? b.l-prev.b.r;
-        if (g.first) { if (d > 0) data.words.push(+d.toFixed(3)); }
-        else { data.gaps.push(+d.toFixed(3)); const key = prev.key.slice(-1)+g.key[0], pr = data.pairs[key] ||= []; pr.push(+d.toFixed(3)); if (pr.length > 8) pr.shift(); }
-      }
-      const list = data.glyphs[g.key] ||= [];
-      list.push({s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src:'line'});
-      if (list.length > MAX_VERSIONS) { const lines = list.filter(z => z.src === 'line').length, i = list.findIndex(z => z.src === (lines > MAX_VERSIONS-1 ? 'line' : 'pad')); list.splice(Math.max(0,i),1); }
-      prev = {key:g.key, b, o}; kept++;
-    }
-  });
-  for (const k of ['gaps','words','wobble']) data[k] = data[k].slice(-300);
-  if (kept) data.lines++;
-  const ok = persist(); endReview(); pl.clear(); which = (which+1)%SENTENCES.length; layRows(); showFacts();
-  say('lineStatus', !ok ? SAVE_FAIL : kept ? `Learned ${kept} pieces. Two or three sentences is plenty; more makes it more accurate.` : 'Nothing was kept from that one.', !ok || !kept);
-};
+$('reviewSave').onclick = () => finishPage(review);
 $('lineUndo').onclick = () => pl.undo();
 $('lineClear').onclick = () => { pl.clear(); say('lineStatus',''); layRows(); };
-$('lineSkip').onclick = () => { which = (which+1)%SENTENCES.length; pl.clear(); say('lineStatus',''); layRows(); };
+const newPage = () => { if (review) endReview(); pl.clear(); say('lineStatus',''); layRows(); showFacts(); };
+$('lineSkip').onclick = () => { data.prog[modeKey()] = (data.prog[modeKey()]||0)+1; if (extreme && stepNow() === 0) extreme = false; persist(); newPage(); };
+$('extremeGo').onclick = () => { extreme = true; newPage(); $('practice').scrollIntoView({block:'start',behavior:'smooth'}); };
+$('extremeStop').onclick = () => { extreme = false; newPage(); };
+function showDrills() {
+  $('drills').replaceChildren(...Object.entries(DRILLS).map(([k,d]) => {
+    const b = document.createElement('button'), n = document.createElement('span'), p = Math.min(data.prog[k]||0, d.list.length);
+    b.textContent = d.name; n.textContent = `${d.note}. ${p} of ${d.list.length}`; b.append(n);
+    b.setAttribute('aria-pressed', !extreme && k === mode); b.onclick = () => { mode = k; extreme = false; newPage(); }; return b;
+  }));
+  const at = stepNow(), n = EXTREME.length, ex = (data.prog.extreme||0) % n;
+  $('drills').hidden = $('extremeBox').hidden = extreme; $('meter').hidden = $('extremeStop').hidden = !extreme;
+  $('extremeNote').textContent = ex ? `You are ${ex} of ${n} pages in.` : `${n} pages covering sizes, combos and full sentences. Takes a while, gives the closest match.`;
+  $('extremeGo').textContent = ex ? 'Keep going' : 'Start';
+  $('meter').firstElementChild.style.width = `${ex/n*100}%`;
+  $('lineCheck').textContent = extreme ? 'Save & next' : 'Check my writing';
+  $('sentenceCount').textContent = extreme ? `Page ${at+1} of ${n}` : `${data.lines} ${data.lines === 1 ? 'page' : 'pages'} learned`;
+}
 function showFacts() {
-  const h = test => { const o = []; for (const c of CHARS) if (test(c)) for (const g of data.glyphs[c]||[]) if (g.src === 'line') o.push(-bounds(g.s).t); return o; };
-  const cap = h(c => UPPER.includes(c) || TALL.has(c)), g = median(data.gaps), w = median(data.words);
+  showDrills();
+  const cap = CHARS.filter(c => UPPER.includes(c) || TALL.has(c)).flatMap(c => data.drill[c] || data.sizes[c] || []), g = median(data.gaps), w = median(data.words);
   const facts = [
     ['Letter spacing', data.gaps.length ? (g < .16 ? 'Tight' : g < .42 ? 'Medium' : 'Open') : 'Not measured yet'],
     ['Space between words', data.words.length ? `${w.toFixed(1)}× a small letter` : 'Not measured yet'],
@@ -751,13 +960,12 @@ function showFacts() {
     b.onclick = () => { delete data.glyphs[k]; persist(); showFacts(); }; return b; });
   if (joins.length) { const l = document.createElement('span'); l.className = 'small muted'; l.textContent = 'Joined letters found (remove any that look wrong):'; joins.unshift(l); }
   $('joins').replaceChildren(...joins);
-  $('sentenceCount').textContent = data.lines === 1 ? '1 sentence learned' : `${data.lines} sentences learned`;
 }
 
 /* ---------- Step 3: type and export ---------- */
 const SLIDERS = {
-  size:['Text size',14,110,50,1,v=>v], pen:['Pen thickness',4,22,10,1,v=>v], spacing:['Letter spacing',-20,50,0,1,v=>v>0?'+'+v:v],
-  leading:['Line spacing',26,60,37,1,v=>(v/10).toFixed(1)], loose:['Messiness',0,25,10,1,v=>v/10], width:['Image width',400,2400,1000,50,v=>v+' px']
+  size:['Text size',14,150,68,1,v=>v], pen:['Pen thickness',4,22,10,1,v=>v], spacing:['Letter spacing',-20,50,0,1,v=>v>0?'+'+v:v],
+  leading:['Line spacing',26,60,37,1,v=>(v/10).toFixed(1)], loose:['Messiness',0,25,10,1,v=>v/10], width:['Image width',400,2400,innerWidth < 600 ? 650 : 1000,50,v=>v+' px']
 };
 const val = {};
 for (const [k,[name,min,max,def,step,fmt]] of Object.entries(SLIDERS)) {
@@ -807,9 +1015,41 @@ function render(full) {
   // see-through images are shown on a flat color so pale ink stays visible; it is not part of the image
   const n = parseInt($('ink').value.slice(1),16), light = (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11 > 170;
   box.style.background = light && paper === 'none' ? '#2b3350' : '#fff';
-  box.replaceChildren(cv);
+  const page = document.createElement('div'); page.className = 'page'; page.append(cv);
+  lines.forEach((l,i) => l.words.forEach(w => page.append(wordButton(w, left+(l.indent+w.x)*xh, top+i*step, xh, W, H))));
+  box.replaceChildren(page);
   if (missing.size) say('composeStatus', `Not drawn yet, so shown in a stand-in font: ${[...missing].join(' ')}`, true); else say('composeStatus','');
 }
+function wordButton(w, x, base, xh, W, H) {
+  const b = document.createElement('button'), core = coreOf(w.text); b.className = 'word';
+  b.style.cssText = `left:${x/W*100}%;width:${w.w*xh/W*100}%;top:${(base-xh*2)/H*100}%;height:${xh*2.7/H*100}%`;
+  if (!core) { b.hidden = true; return b; }
+  b.title = b.ariaLabel = `Rewrite “${core}”`; b.onclick = () => openFix(core, w.items); return b;
+}
+let fixing = null;
+const fp = new Pad($('fixPad'), (c, p) => {
+  const {u, base} = p.g; rule(c,0,p.w,base-u,'#b9c6e2',[4,6]); rule(c,0,p.w,base,'#e2687c');
+  setInk(c,'#1f2f8f'); for (const s of p.strokes) paintStroke(c, s, u*.1);
+  for (const id of ['fixUndo','fixClear','fixSave']) $(id).disabled = !p.strokes.length;
+});
+function openFix(word, items) {
+  fixing = {word, items}; $('fixTitle').textContent = `Rewrite “${word}”`; $('fixForget').hidden = !data.whole[word]; say('fixStatus','');
+  $('fix').showModal(); fp.strokes = [];
+  const w = $('fixBox').clientWidth, u = clamp(w/(word.length*1.5+1), 16, 46); fp.g = {u, base:u*3}; fp.el.style.width = w+'px'; fp.el.style.height = u*4.6+'px'; fp.size(w, u*4.6);
+}
+$('fixUndo').onclick = () => fp.undo(); $('fixClear').onclick = () => fp.clear(); $('fixCancel').onclick = () => $('fix').close();
+$('fixForget').onclick = () => { delete data.whole[fixing.word]; persist(); $('fix').close(); render(); };
+$('fixSave').onclick = () => {
+  const {word, items} = fixing, {u, base} = fp.g, b = bounds(fp.strokes);
+  if (word.length > 1 && b.w < u*.4) { say('fixStatus',`Write all of “${word}” first.`,true); return; }
+  for (const g of items) if (g.ref) g.ref.x = (g.ref.x||0)+1;          // the versions you rejected get used less
+  const one = [{text:word, base}], got = readRows(fp.strokes, one, u);
+  const n = got.segs ? learnFrom(got.segs, one, u, false, 'fix') : 0;
+  if (word.length > 1) { data.whole[word] = (data.whole[word]||[]).slice(-3); data.whole[word].push({s:pack(mapStrokes(fp.strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'}); }
+  else if (!n) addSample(data.glyphs, word, {s:pack(mapStrokes(fp.strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'});
+  const ok = persist(); $('fix').close(); render();
+  say('composeStatus', ok ? `Using your “${word}” now${n ? ', and learned from its letters' : ''}.` : SAVE_FAIL, !ok);
+};
 $('text').oninput = queue; $('paper').onchange = () => render(); $('ink').oninput = () => { markInk(); queue(); };
 $('shuffle').onclick = () => { seed = Math.random()*1e9|0; render(); };
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -835,18 +1075,232 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let d = null; try { d = validData(JSON.parse(await f.text())); } catch {}
   if (!d) { alert('That file is not an InkPad backup.'); return; }
-  if (Object.keys(data.glyphs).length && !confirm('Replace the handwriting in this browser with the backup?')) return;
+  if (Object.keys(data.glyphs).length && !confirm('Replace your current handwriting with the backup?')) return;
   data = d; if (!persist()) alert(SAVE_FAIL); if (review) endReview(); showTab(current());
 };
 $('reset').onclick = () => {
-  if (!confirm('Delete all your saved handwriting from this browser? Back it up first if you might want it.')) return;
-  data = blank(); persist(); at = 0; which = 0; if (review) endReview(); lp.strokes = []; pl.strokes = [];
+  if (!confirm('Delete everything InkPad has learned about your handwriting'+(uid ? ', on this device and in your account' : '')+'? Back it up first if you might want it.')) return;
+  data = blank(); persist(); at = 0; extreme = false; if (review) endReview(); lp.strokes = []; pl.strokes = [];
   say('letterStatus',''); say('lineStatus',''); showTab('letters');
 };
 let lastW = innerWidth;
 addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; if (!$('letters').hidden) { sizeLetterPad(); showLive(); } else if (!$('practice').hidden) layRows(); else queue(); });
 document.fonts?.ready.then(() => { lp.draw(); pl.draw(); });
-markInk(); showTab('letters');
+
+/* ---------- Accounts, sync and shared learning (Firebase Auth + Firestore, both on the free plan; no Storage) ----------
+   These keys are meant to be public. What protects people's data is firestore.rules. */
+const FIREBASE = {
+  apiKey: 'AIzaSyDoonKNS-G8Xy06lScO7MJBsOpUNSq-Xdc',
+  authDomain: 'letters-d89fd.firebaseapp.com',
+  projectId: 'letters-d89fd',
+  storageBucket: 'letters-d89fd.firebasestorage.app',
+  messagingSenderId: '1052103513458',
+  appId: '1:1052103513458:web:53b742a2989236e80379eb'
+};
+const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/';
+let fb = null, user = null, share = false, syncText = '', ready = false, pushTimer = 0, rev = 0, fresh = false, creating = null;
+const within = (p, ms=12000) => Promise.race([p, new Promise((_,no) => setTimeout(() => no({code:'timeout'}), ms))]);
+const explain = e => {
+  const c = String(e?.code || e?.message || '').toLowerCase();
+  if (/operation-not-allowed|configuration-not-found/.test(c)) return 'Accounts are not switched on yet. In Firebase, open Authentication and enable Email/Password.';
+  if (/permission/.test(c)) return 'The database refused that. In Firebase, check that the rules from firestore.rules are published.';
+  if (/timeout|not-found$|unavailable|failed-precondition/.test(c) && !/user-not-found|configuration/.test(c)) return 'Could not reach the database. Check your connection, and that Firestore has been created in Firebase.';
+  if (/invalid-credential|wrong-password|user-not-found/.test(c)) return 'That email and password do not match an account.';
+  if (/email-already/.test(c)) return 'There is already an account with that email. Sign in instead.';
+  if (/weak-password|password-does-not/.test(c)) return 'Pick a stronger password with at least 6 characters.';
+  if (/invalid-email/.test(c)) return 'That email address does not look right.';
+  if (/too-many/.test(c)) return 'Too many tries. Wait a few minutes and try again.';
+  if (/requires-recent/.test(c)) return 'For safety, sign out and back in, then delete the account.';
+  if (/network|fetch|import|load/.test(c)) return 'Could not connect. Check your internet and try again.';
+  return 'Something went wrong. Please try again.';
+};
+let loading = null;
+const loadFirebase = () => loading ||= (async () => {
+  const [a, b, c] = await Promise.all(['app','auth','firestore-lite'].map(n => import(`${CDN}firebase-${n}.js`)));
+  const app = a.initializeApp(FIREBASE); fb = {...b, ...c, auth:b.getAuth(app), db:c.getFirestore(app)};
+  fb.onAuthStateChanged(fb.auth, onUser);
+})().catch(e => { loading = null; throw e; });
+const at_ = path => fb.doc(fb.db, path);
+const PART = 700000;                     // Firestore documents max out at 1 MB, so long handwriting is split up
+async function loadCloud(id) {
+  for (let go = 0; go < 3; go++) {
+    const head = (await fb.getDoc(at_(`users/${id}`))).data(); if (!head?.parts) return {head, hand:null};
+    const parts = await Promise.all(Array.from({length:head.parts}, (_,i) => fb.getDoc(at_(`users/${id}/hand/${i}`))));
+    if (parts.every(p => p.data()?.t === head.t)) return {head, hand:validData(JSON.parse(parts.map(p => p.data().d).join('')))};
+  }                                      // a device was mid-save each time
+  throw {code:'timeout'};
+}
+/* Returns false if another device has saved since we last looked */
+const saveCloud = (id, text, now, seen) => fb.runTransaction(fb.db, async tx => {
+  const head = (await tx.get(at_(`users/${id}`))).data() || {}; if ((head.t||0) !== seen) return false;
+  const n = Math.ceil(text.length/PART);
+  tx.set(at_(`users/${id}`), {t:now, parts:n, share});
+  for (let i=0; i<n; i++) tx.set(at_(`users/${id}/hand/${i}`), {d:text.slice(i*PART,(i+1)*PART), t:now});
+  for (let i=n; i<(head.parts||0); i++) tx.delete(at_(`users/${id}/hand/${i}`));
+  return true;
+});
+
+function useStore(id) {
+  uid = id; write('inkpad-user', id || null); meta = id ? loadMeta(id) : {seen:0, dirty:false}; data = loadStore(id); cache = null;
+  refresh();
+}
+function refresh() {
+  if (review) endReview(); extreme = false; pl.strokes = []; lp.strokes = [];
+  at = Math.max(0, CHARS.findIndex(c => !data.glyphs[c])); showTab(current()); showAccount();
+}
+function setSync(t, warn) { syncText = t; showAccount(); if (warn) say('homeStatus', t, true); else say('homeStatus',''); }
+async function onUser(u) {
+  user = u; ready = false;
+  if (!u) { if (uid) useStore(''); showAccount(); return; }
+  if (uid !== u.uid) useStore(u.uid); else showAccount();
+  await sync();
+}
+async function sync() {
+  const me = user; if (!me) return; sync.t = Date.now();
+  setSync('Syncing…');
+  try {
+    const {head:v, hand:cloud} = await within(loadCloud(me.uid)); if (user !== me) return;
+    share = creating !== null ? creating : v?.share === true;
+    if (creating !== null) { await within(fb.setDoc(at_(`users/${me.uid}`), {share}, {merge:true})); creating = null; }
+    let next = data, dirty = meta.dirty;
+    if (!cloud) dirty = !isEmpty(data);
+    else if (!meta.dirty) next = cloud;
+    else if (v.t !== meta.seen) next = mergeData(cloud, data);
+    const guest = loadStore('');
+    if (fresh && !isEmpty(guest) && (isEmpty(next) || confirm('Add the handwriting already on this device to your account?'))) { next = mergeData(next, guest); dirty = true; write(KEY, null); }
+    fresh = false; meta = {seen:v?.t||0, dirty};
+    if (next !== data) { data = next; writeLocal(); if (!pl.strokes.length && !lp.strokes.length && !$('fix').open) refresh(); } else writeLocal();
+    ready = true; setSync('Saved to your account');
+    await loadShared();
+    if (meta.dirty) await push(); else if (share) await pushShared();
+  } catch (e) { if (user === me) setSync(explain(e), true); }
+}
+async function push() {
+  clearTimeout(pushTimer); const me = user;
+  if (!me || !meta.dirty) return;
+  if (!ready) return sync();
+  const r0 = rev;
+  try {
+    const now = Date.now(), ok = await within(saveCloud(me.uid, JSON.stringify(data), now, meta.seen), 20000); if (user !== me) return;
+    if (!ok) { ready = false; return sync(); }                            // another device saved first: merge
+    meta = {seen:now, dirty:rev !== r0}; write(storeKey(uid)+':meta', JSON.stringify(meta)); setSync('Saved to your account');
+    if (meta.dirty) later(); if (share && now-(pushShared.t||0) > 3e5) await pushShared();
+  } catch (e) { if (user === me) { setSync(explain(e), true); } }
+}
+const later = () => { clearTimeout(pushTimer); pushTimer = setTimeout(push, 3500); };
+changed = () => { rev++; if (user) { syncText = 'Saving…'; showAccount(); later(); } };
+addEventListener('online', () => user && sync());
+document.addEventListener('visibilitychange', () => {
+  if (!user) return;
+  if (document.hidden) { if (meta.dirty) push(); }
+  else if (ready && Date.now()-(sync.t||0) > 6e4 && !pl.strokes.length && !lp.strokes.length) sync();   // pick up work from your other devices
+});
+
+/* What gets shared: averages only, never pen strokes */
+function measurements() {
+  const P = prepared(), out = {h:{}, s:{}, p:{}};
+  for (const ch of CHARS) if (P.glyphs[ch]) {
+    const e = P.extent(ch); out.h[ch] = [e.t,e.b,e.w].map(n => +n.toFixed(2));
+    const g = new Float64Array(49), list = P.glyphs[ch]; for (const v of list) gridOf(v.s).forEach((n,i) => g[i] += n/list.length);
+    out.s[ch] = [...g].map(n => Math.round(n*999));
+  }
+  for (const k of Object.keys(data.pairs)) out.p[k] = +median(data.pairs[k]).toFixed(2);
+  if (data.gaps.length >= 4) out.g = +median(data.gaps).toFixed(2);
+  if (data.words.length >= 2) out.w = +median(data.words).toFixed(2);
+  return out;
+}
+async function pushShared() {
+  if (!share || Object.keys(data.glyphs).length < 10) return;
+  const d = JSON.stringify(measurements()); if (d === pushShared.last) return;
+  await within(fb.setDoc(at_(`shared/${user.uid}`), {d, t:Date.now()})); pushShared.last = d; pushShared.t = Date.now();
+}
+function combine(list) {                 // medians, so one odd contribution can't skew everyone
+  const num = (n,a,b) => Number.isFinite(n) && n >= a && n <= b, H = dict(), S = dict(), Q = dict(), G = [], W = []; let n = 0;
+  for (const raw of list) {
+    let d; try { d = JSON.parse(raw); } catch { continue; } if (!d || typeof d !== 'object') continue; n++;
+    for (const ch of CHARS) {
+      const h = d.h && d.h[ch], g = d.s && d.s[ch];
+      if (Array.isArray(h) && num(h[0],-5,1) && num(h[1],-3,3) && num(h[2],0,6) && h[1] >= h[0]) (H[ch] ||= []).push(h);
+      if (Array.isArray(g) && g.length === 49 && g.every(x => num(x,0,999))) (S[ch] ||= []).push(g);
+    }
+    for (const [k,v] of Object.entries(d.p||{})) if (k.length === 2 && num(v,-1,2)) (Q[k] ||= []).push(v);
+    if (num(d.g,-.3,1.2)) G.push(d.g); if (num(d.w,.3,3)) W.push(d.w);
+  }
+  if (!n) return null;
+  const out = {n, h:dict(), s:dict(), p:dict()};
+  for (const c of Object.keys(H)) out.h[c] = {n:H[c].length, t:median(H[c].map(x=>x[0])), b:median(H[c].map(x=>x[1])), w:median(H[c].map(x=>x[2]))};
+  for (const c of Object.keys(S)) out.s[c] = Array.from({length:49}, (_,i) => S[c].reduce((a,g) => a+g[i],0)/S[c].length/999);
+  for (const k of Object.keys(Q)) if (Q[k].length > 1) out.p[k] = median(Q[k]);
+  if (G.length) out.g = median(G); if (W.length) out.w = median(W);
+  return out;
+}
+async function loadShared() {            // at most once a day, to stay well inside the free download limit
+  let c = null; try { c = JSON.parse(read('inkpad-shared')); } catch {}
+  if (!c || !Array.isArray(c.list) || Date.now()-c.t > 864e5) {
+    const list = []; (await within(fb.getDocs(fb.query(fb.collection(fb.db,'shared'), fb.orderBy('t','desc'), fb.limit(40))))).forEach(x => { if (x.id !== user.uid) list.push(x.data().d); });
+    c = {t:Date.now(), list}; write('inkpad-shared', JSON.stringify(c));
+  }
+  shared = combine(c.list); cache = null; showAccount(); if (!$('compose').hidden) render();
+}
+
+let joining = false;
+function showAccount() {
+  $('accountBtn').textContent = uid ? 'Account' : 'Sign in';
+  $('where').textContent = uid ? (syncText || 'Signed in') + (syncText === 'Saved to your account' ? '. It follows you to any device.' : '') : 'Your handwriting stays in this browser. Sign in to keep it and use it on other devices.';
+  $('accForm').hidden = !!user; $('accHome').hidden = !user;
+  $('accTitle').textContent = $('accGo').textContent = joining ? 'Create account' : 'Sign in';
+  $('accIntro').textContent = joining ? 'Saves your handwriting so it keeps learning on every device you use.' : 'Welcome back. Your handwriting will load once you are in.';
+  $('accSwap').textContent = joining ? 'I already have an account' : 'Create an account'; $('shareNew').hidden = !joining; $('accForgot').hidden = joining;
+  $('password').autocomplete = joining ? 'new-password' : 'current-password';
+  if (!user) return;
+  const n = Object.values(data.glyphs).reduce((a,l) => a+l.length, 0)+Object.values(data.whole).reduce((a,l) => a+l.length, 0);
+  $('accEmail').textContent = user.email; $('accMine').textContent = `${n} samples of yours`;
+  $('accShared').textContent = shared ? `Learned from ${shared.n} ${shared.n === 1 ? 'person' : 'people'}` : 'Nobody else yet'; $('shareBox').checked = share;
+}
+$('accountBtn').onclick = () => { say('accStatus',''); showAccount(); $('account').showModal(); loadFirebase().catch(e => say('accStatus', explain(e), true)); };
+$('accClose').onclick = $('accDone').onclick = () => $('account').close();
+$('accSwap').onclick = () => { joining = !joining; say('accStatus',''); showAccount(); };
+$('accForm').onsubmit = async e => {
+  e.preventDefault(); $('accGo').disabled = true; say('accStatus', joining ? 'Creating your account…' : 'Signing in…'); fresh = true;
+  try {
+    await loadFirebase(); const m = $('email').value.trim(), p = $('password').value;
+    if (joining) { creating = $('shareNewBox').checked; await fb.createUserWithEmailAndPassword(fb.auth, m, p); } else await fb.signInWithEmailAndPassword(fb.auth, m, p);
+    $('password').value = ''; say('accStatus','');
+  } catch (x) { fresh = false; creating = null; say('accStatus', explain(x), true); }
+  $('accGo').disabled = false;
+};
+$('accForgot').onclick = async () => {
+  const m = $('email').value.trim(); if (!m) { say('accStatus','Type your email first.',true); return; }
+  try { await loadFirebase(); await fb.sendPasswordResetEmail(fb.auth, m); say('accStatus','If that email has an account, a reset link is on its way.'); } catch (x) { say('accStatus', explain(x), true); }
+};
+$('shareBox').onchange = async e => {
+  const on = e.target.checked;
+  try {
+    await within(fb.setDoc(at_(`users/${user.uid}`), {share:on}, {merge:true})); share = on; pushShared.last = '';
+    if (on) await pushShared(); else await within(fb.deleteDoc(at_(`shared/${user.uid}`)));
+    say('homeStatus', on ? 'Sharing is on.' : 'Sharing is off, and your measurements were removed.');
+  } catch (x) { e.target.checked = share; say('homeStatus', explain(x), true); }
+};
+const forgetDevice = id => { write(storeKey(id), null); write(storeKey(id)+':meta', null); };
+$('signOut').onclick = async () => {
+  if (meta.dirty) await push();
+  if (meta.dirty && !confirm('Some changes have not reached your account yet. Sign out anyway? They stay on this device for next time.')) return;
+  const id = uid, clean = !meta.dirty; $('account').close(); await fb.signOut(fb.auth); if (clean) forgetDevice(id);
+};
+$('accDelete').onclick = async () => {
+  if (!confirm('Delete your account and all the handwriting saved in it? This cannot be undone.')) return;
+  const u = user, id = u.uid, age = Date.now()-Date.parse(u.metadata.lastSignInTime);
+  if (age > 24e4) { say('homeStatus', explain({code:'requires-recent'}), true); return; }     // check first, so data is never deleted without the account
+  try { clearTimeout(pushTimer); meta.dirty = false; const h = (await within(fb.getDoc(at_(`users/${id}`)))).data();
+    const b = fb.writeBatch(fb.db); b.delete(at_(`shared/${id}`)); for (let i=0; i<(h?.parts||0); i++) b.delete(at_(`users/${id}/hand/${i}`)); b.delete(at_(`users/${id}`)); await within(b.commit()); await fb.deleteUser(u); forgetDevice(id); $('account').close(); }
+  catch (x) { say('homeStatus', explain(x), true); }
+};
+
+data = loadStore(uid); if (uid) meta = loadMeta(uid);
+at = Math.max(0, CHARS.findIndex(c => !data.glyphs[c]));
+try { const c = JSON.parse(read('inkpad-shared')); if (c && Array.isArray(c.list)) shared = combine(c.list); } catch {}
+markInk(); showTab('letters'); showAccount();
+if (uid) loadFirebase().catch(() => setSync('Offline. Changes are kept on this device for now'));
 })();
 </script>
 </body>
