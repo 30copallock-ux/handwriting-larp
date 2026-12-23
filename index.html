@@ -44,7 +44,7 @@ textarea{min-height:130px;resize:vertical}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
 .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .controls input{padding:8px}
-.preview{background:#fff;border-radius:13px;min-height:190px;padding:12px;overflow:auto}
+.preview{background:repeating-conic-gradient(#e9edf4 0% 25%,#fff 0% 50%) 50% / 18px 18px;border-radius:13px;min-height:190px;padding:12px;overflow:auto}
 .preview canvas{display:block;max-width:100%;height:auto}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 .status{font-size:12px;color:var(--good);min-height:18px;margin-top:8px}
@@ -90,7 +90,7 @@ main{padding:22px 13px 40px}
 <div class="layout" style="margin-top:16px">
 <div>
 <div class="draw-area">
-<canvas id="draw" width="900" height="520"></canvas>
+<canvas id="draw" width="1800" height="1040"></canvas>
 <div class="guides"></div>
 </div>
 <div class="actions">
@@ -150,8 +150,11 @@ main{padding:22px 13px 40px}
 
 <div class="controls">
 <div class="field">
-<label for="paperColor">Paper color</label>
+<label for="paperColor">Paper color (optional)</label>
 <input id="paperColor" type="color" value="#fffdf7">
+<label style="display:flex;align-items:center;gap:7px;margin-top:8px">
+<input id="usePaper" type="checkbox" style="width:auto"> Add background
+</label>
 </div>
 <div class="field">
 <label for="paperWidth">Image width (px)</label>
@@ -177,7 +180,7 @@ main{padding:22px 13px 40px}
 </div>
 
 <div class="status" id="createStatus"></div>
-<p class="note">Your drawings stay in this browser's local storage. Exported images are created on your device. This page does not upload your handwriting anywhere.</p>
+<p class="note">Your drawings stay in this browser's local storage. PNGs are transparent by default; enable Add background for paper. Exported images are created on your device.</p>
 </section>
 </main>
 
@@ -204,12 +207,11 @@ const draw = $('draw');
 const ctx = draw.getContext('2d');
 
 function setupPaper() {
-ctx.fillStyle = '#f8f7f2';
-ctx.fillRect(0, 0, draw.width, draw.height);
+ctx.clearRect(0,0,draw.width,draw.height);
 ctx.lineCap = 'round';
 ctx.lineJoin = 'round';
 ctx.strokeStyle = '#222a3a';
-ctx.lineWidth = 13;
+ctx.lineWidth = 26;
 }
 
 function saveCurrent() {
@@ -232,7 +234,7 @@ $('progressBar').style.width = `${Object.keys(glyphs).length/chars.length*100}%`
 if (glyphs[c]) {
 const im = new Image();
 im.onload = () => {
-ctx.drawImage(im, 0, 0, draw.width, draw.height);
+ctx.drawImage(im,0,0,draw.width,draw.height);
 hasInk = true;
 };
 im.src = glyphs[c];
@@ -246,7 +248,7 @@ function updateGrid() {
 const grid = $('glyphGrid');
 grid.innerHTML = '';
 
-chars.forEach((c, i) => {
+chars.forEach((c,i) => {
 const b = document.createElement('button');
 b.className = 'glyph' + (glyphs[c] ? ' done' : '') + (i === index ? ' current' : '');
 b.textContent = c;
@@ -280,7 +282,7 @@ drawing = true;
 last = point(e);
 
 ctx.beginPath();
-ctx.arc(last.x, last.y, ctx.lineWidth/2, 0, Math.PI*2);
+ctx.arc(last.x,last.y,ctx.lineWidth/2,0,Math.PI*2);
 ctx.fillStyle = ctx.strokeStyle;
 ctx.fill();
 hasInk = true;
@@ -290,8 +292,8 @@ draw.addEventListener('pointermove', e => {
 if (!drawing) return;
 const p = point(e);
 ctx.beginPath();
-ctx.moveTo(last.x, last.y);
-ctx.lineTo(p.x, p.y);
+ctx.moveTo(last.x,last.y);
+ctx.lineTo(p.x,p.y);
 ctx.stroke();
 last = p;
 });
@@ -301,8 +303,8 @@ drawing = false;
 last = null;
 }
 
-draw.addEventListener('pointerup', stop);
-draw.addEventListener('pointercancel', stop);
+draw.addEventListener('pointerup',stop);
+draw.addEventListener('pointercancel',stop);
 
 $('clear').onclick = () => {
 setupPaper();
@@ -357,9 +359,9 @@ $('writeStatus').textContent = 'All characters reset.';
 
 document.querySelectorAll('.tab').forEach(b => {
 b.onclick = () => {
-document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
-$('write').classList.toggle('hidden', b.dataset.tab !== 'write');
-$('create').classList.toggle('hidden', b.dataset.tab !== 'create');
+document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active',x === b));
+$('write').classList.toggle('hidden',b.dataset.tab !== 'write');
+$('create').classList.toggle('hidden',b.dataset.tab !== 'create');
 };
 });
 
@@ -368,7 +370,7 @@ const imageCache = {};
 function getGlyphData(ch) {
 if (imageCache[ch]) return imageCache[ch];
 
-imageCache[ch] = new Promise((resolve, reject) => {
+imageCache[ch] = new Promise((resolve,reject) => {
 const im = new Image();
 
 im.onload = () => {
@@ -377,47 +379,46 @@ c.width = draw.width;
 c.height = draw.height;
 
 const cx = c.getContext('2d');
-cx.drawImage(im, 0, 0, c.width, c.height);
+cx.drawImage(im,0,0,c.width,c.height);
 
-const pixels = cx.getImageData(0, 0, c.width, c.height).data;
+const pixels = cx.getImageData(0,0,c.width,c.height).data;
 
 let minX = c.width;
 let minY = c.height;
 let maxX = -1;
 let maxY = -1;
 
-// Find the dark ink, ignoring the pale drawing paper.
-for (let y = 0; y < c.height; y++) {
-for (let x = 0; x < c.width; x++) {
+for (let y=0; y<c.height; y++) {
+for (let x=0; x<c.width; x++) {
 const k = (y*c.width+x)*4;
 
-if (pixels[k] < 145 && pixels[k+1] < 155 && pixels[k+2] < 175) {
-if (x < minX) minX = x;
-if (x > maxX) maxX = x;
-if (y < minY) minY = y;
-if (y > maxY) maxY = y;
+if (pixels[k]<145 && pixels[k+1]<155 && pixels[k+2]<175) {
+if (x<minX) minX=x;
+if (x>maxX) maxX=x;
+if (y<minY) minY=y;
+if (y>maxY) maxY=y;
 }
 }
 }
 
-if (maxX < minX) {
+if (maxX<minX) {
 resolve(null);
 return;
 }
 
-const margin = 12;
-minX = Math.max(0, minX-margin);
-minY = Math.max(0, minY-margin);
-maxX = Math.min(c.width-1, maxX+margin);
-maxY = Math.min(c.height-1, maxY+margin);
+const margin = 24;
+minX = Math.max(0,minX-margin);
+minY = Math.max(0,minY-margin);
+maxX = Math.min(c.width-1,maxX+margin);
+maxY = Math.min(c.height-1,maxY+margin);
 
 const crop = document.createElement('canvas');
 crop.width = maxX-minX+1;
 crop.height = maxY-minY+1;
 
 crop.getContext('2d').drawImage(
-c, minX, minY, crop.width, crop.height,
-0, 0, crop.width, crop.height
+c,minX,minY,crop.width,crop.height,
+0,0,crop.width,crop.height
 );
 
 resolve(crop);
@@ -438,16 +439,15 @@ $('createStatus').textContent = 'Add some text first.';
 return null;
 }
 
-const size = Math.max(12, Math.min(120, +$('fontSize').value || 42));
-const lineSpace = Math.max(1, Math.min(2.5, +$('lineSpace').value || 1.4));
-const width = Math.max(300, Math.min(2400, +$('paperWidth').value || 1200));
-const pad = Math.max(20, Math.min(200, +$('padding').value || 70));
+const size = Math.max(12,Math.min(120,+$('fontSize').value||42));
+const lineSpace = Math.max(1,Math.min(2.5,+$('lineSpace').value||1.4));
+const width = Math.max(300,Math.min(2400,+$('paperWidth').value||1200));
+const pad = Math.max(20,Math.min(200,+$('padding').value||70));
 
 const maxW = width-pad*2;
 const lineH = size*lineSpace;
 const loaded = {};
 
-// Load saved characters and automatically crop their ink.
 for (const ch of new Set([...text])) {
 if (glyphs[ch]) {
 try {
@@ -458,54 +458,61 @@ loaded[ch] = null;
 }
 }
 
-function charWidth(ch) {
-if (ch === ' ') return size*.34;
+const random = (min,max) => min+Math.random()*(max-min);
 
+function charWidth(ch) {
+if (ch===' ') return size*.34;
 const g = loaded[ch];
 
 if (g) {
-return Math.max(size*.16, Math.min(size*1.5, g.width*(size/g.height)));
+return Math.max(size*.16,Math.min(size*1.5,g.width*(size/g.height)));
 }
-
 return size*.62;
 }
 
-// Wrap text into lines.
 const lines = [];
 let current = [];
 let used = 0;
 
 for (const ch of text) {
-if (ch === '\n') {
+if (ch==='\n') {
 lines.push(current);
 current = [];
 used = 0;
 continue;
 }
 
-const w = charWidth(ch);
+const base = charWidth(ch);
+const advance = ch===' ' ? base : base*random(.94,1.07);
 
-if (used+w > maxW && current.length) {
+if (used+advance>maxW && current.length) {
 lines.push(current);
 current = [];
 used = 0;
 }
 
-current.push({ch, w});
-used += w;
+current.push({ch,advance});
+used += advance;
 }
 
 lines.push(current);
 
-const height = Math.max(pad*2+size, pad*2+lines.length*lineH);
-const temp = document.createElement('canvas');
+const height = Math.max(pad*2+size,pad*2+lines.length*lineH);
+const scale = 3;
 
-temp.width = width;
-temp.height = height;
+const temp = document.createElement('canvas');
+temp.width = width*scale;
+temp.height = height*scale;
 
 const t = temp.getContext('2d');
+t.scale(scale,scale);
+t.imageSmoothingEnabled = true;
+t.imageSmoothingQuality = 'high';
+
+if ($('usePaper').checked) {
 t.fillStyle = $('paperColor').value;
-t.fillRect(0, 0, width, height);
+t.fillRect(0,0,width,height);
+}
 
 let y = pad;
 
@@ -513,36 +520,49 @@ for (const line of lines) {
 let x = pad;
 
 for (const item of line) {
-const {ch, w} = item;
+const {ch,advance} = item;
 
-if (ch !== ' ') {
+if (ch!==' ') {
 const g = loaded[ch];
+
+const tilt = random(-2.3,2.3)*Math.PI/180;
+const yJitter = random(-size*.065,size*.065);
+const heightScale = random(.91,1.08);
+const widthScale = random(.94,1.06);
+
+t.save();
+t.translate(x+advance*.48,y+size*.5+yJitter);
+t.rotate(tilt);
+t.scale(widthScale,heightScale);
 
 if (g) {
 const h = size;
 const actualW = g.width*(h/g.height);
-t.drawImage(g, x, y, actualW, h);
+t.drawImage(g,-actualW*.5,-h*.5,actualW,h);
 } else {
-t.save();
 t.fillStyle = $('inkColor').value;
 t.font = `italic ${size*.82}px "Comic Sans MS", "Segoe Print", cursive`;
-t.textBaseline = 'top';
-t.fillText(ch, x, y+size*.08);
+t.textAlign = 'center';
+t.textBaseline = 'middle';
+t.fillText(ch,0,0);
+}
+
 t.restore();
 }
+
+x += advance;
 }
 
-x += w;
-}
-
-y += lineH;
+y += lineH+random(-size*.025,size*.025);
 }
 
 outputCanvas = temp;
 $('preview').innerHTML = '';
+temp.style.width = '100%';
+temp.style.height = 'auto';
 $('preview').appendChild(temp);
 
-$('createStatus').textContent = 'Preview generated using cropped, proportionally scaled characters.';
+$('createStatus').textContent = 'Generated at 3× resolution with subtle natural letter variation. Background is transparent unless enabled.';
 return temp;
 }
 
@@ -565,9 +585,9 @@ const c = await render();
 if (!c) return;
 
 try {
-const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+const blob = await new Promise(r => c.toBlob(r,'image/png'));
 await navigator.clipboard.write([
-new ClipboardItem({'image/png': blob})
+new ClipboardItem({'image/png':blob})
 ]);
 $('createStatus').textContent = 'Image copied to clipboard.';
 } catch {
