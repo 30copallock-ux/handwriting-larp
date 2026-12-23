@@ -491,7 +491,7 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
     if (!d || !d.left.length) {
       let left = [...Array(n).keys()];
       const good = left.filter(i => !(all[i].g.x > 1)); if (good.length) left = good;     // skip versions you keep rewriting
-      left = [...left, ...left.filter(i => all[i].g.src === 'fix')];                      // favour ones you corrected
+      const mine = left.filter(i => all[i].g.src === 'fix'); left = [...left, ...mine, ...mine, ...mine];   // favour ones you corrected
       left.sort(() => rand()-.5);
       if (d && n > 1 && left[left.length-1] === d.last) left.reverse();
       d = decks[key] = {left, last:-1};
@@ -500,10 +500,12 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
   };
   const setWord = word => {
     const items = []; let x = 0, prev = null, i = 0;
-    const core = coreOf(word), at = core && P.whole[core] ? word.indexOf(core) : -1;
+    const full = coreOf(word); let core = full;
+    if (full && !P.whole[full]) for (let n = full.length-1; n >= Math.max(3, full.length-3); n--) if (P.whole[full.slice(0,n)]) { core = full.slice(0,n); break; }
+    const at = core && P.whole[core] ? word.indexOf(core) : -1;
     while (i < word.length) {
       let key = word[i], own = null;
-      if (i === at) { key = core; const l = P.whole[core]; own = l[Math.floor(rand()*l.length)]; }
+      if (i === at) { key = core; const l = P.whole[core], ok = l.filter(v => !v.g.x), from = ok.length ? ok : l.slice(-1); own = from[Math.floor(rand()*from.length)]; }
       const join = own ? null : P.joins.find(j => word.startsWith(j, i) && ([...j].some(c => !P.glyphs[c]) || rand() < .8));
       if (join) key = join; else if (!own) key = String.fromCodePoint(word.codePointAt(i));
       let g;
@@ -795,7 +797,7 @@ function readRows(strokes, rows, u) {
 
 /* Store what a page of writing shows: letter shapes, sizes, spacing, joins, drift */
 function learnFrom(segs, rows, u, drill, src) {
-  const P = prepared(), good = segs.filter(g => !g.off); if (!good.length) return 0;
+  const P = prepared(), weight = src === 'fix' ? 3 : 1, good = segs.filter(g => !g.off); if (!good.length) return 0;
   // small-letter height: every letter votes, since we know how tall each should be next to an "x"
   const vote = list => list.flatMap(g => {
     if (g.key.length > 1) return [];
@@ -818,9 +820,12 @@ function learnFrom(segs, rows, u, drill, src) {
       if (prev) {
         const d = nearest(prev.o, o) ?? b.l-prev.b.r;
         if (g.first) { if (d > 0) data.words.push(+d.toFixed(3)); }
-        else { data.gaps.push(+d.toFixed(3)); const pk = prev.key.slice(-1)+g.key[0], pr = data.pairs[pk] ||= []; pr.push(+d.toFixed(3)); if (pr.length > 8) pr.shift(); }
+        else { data.gaps.push(+d.toFixed(3)); const pk = prev.key.slice(-1)+g.key[0], pr = data.pairs[pk] ||= []; for (let n=0; n<weight; n++) pr.push(+d.toFixed(3)); while (pr.length > 8) pr.shift(); }
       }
-      if (g.key.length === 1 && b.h > .2) { const z = (drill ? data.drill : data.sizes)[g.key] ||= []; z.push(+b.h.toFixed(3)); if (z.length > 12) z.shift(); }
+      if (g.key.length === 1 && b.h > .2) { 
+        const to = src === 'fix' && data.drill[g.key] ? [data.drill, data.sizes] : [drill ? data.drill : data.sizes];
+        for (const t of to) { const z = t[g.key] ||= []; for (let n=0; n<weight; n++) z.push(+b.h.toFixed(3)); while (z.length > (weight > 1 ? 5 : 12)) z.shift(); }
+      }
       addSample(data.glyphs, g.key, {s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src});
       prev = {key:g.key, b, o}; kept++;
     }
@@ -1028,27 +1033,50 @@ function wordButton(w, x, base, xh, W, H) {
 }
 let fixing = null;
 const fp = new Pad($('fixPad'), (c, p) => {
+  if (fixing?.plain && fixing.count !== p.strokes.length) { if (fixing.count !== undefined) { fixing.plain = false; $('fixSave').textContent = 'Next'; } fixing.count = p.strokes.length; }
   const {u, base} = p.g; rule(c,0,p.w,base-u,'#b9c6e2',[4,6]); rule(c,0,p.w,base,'#e2687c');
-  setInk(c,'#1f2f8f'); for (const s of p.strokes) paintStroke(c, s, u*.1);
+  const segs = fixing?.segs;
+  if (!segs) { setInk(c,'#1f2f8f'); for (const s of p.strokes) paintStroke(c, s, u*.1); }
+  else segs.forEach((g,i) => {
+    const col = g.off ? '#b4bccd' : i%2 ? '#c2410c' : '#2440c4', b = bounds(g.s), x = (b.l+b.r)/2, y = base+1.45*u;
+    setInk(c,col); for (const s of g.s) paintStroke(c, s, u*.1);
+    c.fillStyle = g.off ? '#58637f' : col; c.font = '700 15px "Atkinson Hyperlegible Next",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(g.key, x, y);
+    if (g.off) rule(c, x-8, x+8, y-5, '#58637f');
+  });
   for (const id of ['fixUndo','fixClear','fixSave']) $(id).disabled = !p.strokes.length;
 });
 function openFix(word, items) {
-  fixing = {word, items}; $('fixTitle').textContent = `Rewrite “${word}”`; $('fixForget').hidden = !data.whole[word]; say('fixStatus','');
+  fixing = {word, items}; fixStep(null); $('fixTitle').textContent = `Rewrite “${word}”`; $('fixForget').hidden = !data.whole[word]; say('fixStatus','');
   $('fix').showModal(); fp.strokes = [];
   const w = $('fixBox').clientWidth, u = clamp(w/(word.length*1.5+1), 16, 46); fp.g = {u, base:u*3}; fp.el.style.width = w+'px'; fp.el.style.height = u*4.6+'px'; fp.size(w, u*4.6);
 }
-$('fixUndo').onclick = () => fp.undo(); $('fixClear').onclick = () => fp.clear(); $('fixCancel').onclick = () => $('fix').close();
+function fixStep(segs) {
+  fixing.segs = segs; fp.locked = !!segs; $('fixSave').textContent = segs ? 'Save & learn' : 'Next';
+  $('fixUndo').textContent = segs ? 'Keep editing' : 'Undo'; $('fixClear').hidden = !!segs;
+}
+fp.onTap = x => {
+  let hit = null, bd = 18; for (const g of fixing.segs) { const b = bounds(g.s), d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd) { bd = d; hit = g; } }
+  if (hit) { hit.off = !hit.off; fp.draw(); }
+};
+$('fixUndo').onclick = () => { if (fixing.segs) { fixStep(null); fp.draw(); say('fixStatus',''); } else fp.undo(); };
+$('fixClear').onclick = () => { fp.clear(); say('fixStatus',''); }; $('fixCancel').onclick = () => $('fix').close();
 $('fixForget').onclick = () => { delete data.whole[fixing.word]; persist(); $('fix').close(); render(); };
 $('fixSave').onclick = () => {
   const {word, items} = fixing, {u, base} = fp.g, b = bounds(fp.strokes);
   if (word.length > 1 && b.w < u*.4) { say('fixStatus',`Write all of “${word}” first.`,true); return; }
-  for (const g of items) if (g.ref) g.ref.x = (g.ref.x||0)+1;          // the versions you rejected get used less
-  const one = [{text:word, base}], got = readRows(fp.strokes, one, u);
-  const n = got.segs ? learnFrom(got.segs, one, u, false, 'fix') : 0;
-  if (word.length > 1) { data.whole[word] = (data.whole[word]||[]).slice(-3); data.whole[word].push({s:pack(mapStrokes(fp.strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'}); }
-  else if (!n) addSample(data.glyphs, word, {s:pack(mapStrokes(fp.strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'});
-  const ok = persist(); $('fix').close(); render();
-  say('composeStatus', ok ? `Using your “${word}” now${n ? ', and learned from its letters' : ''}.` : SAVE_FAIL, !ok);
+  const one = [{text:word, base}], strokes = fp.strokes;
+  if (!fixing.segs && !fixing.plain) {
+    const got = readRows(strokes, one, u);
+    if (got.segs) { fixStep(got.segs); fp.draw(); say('fixStatus', got.segs.some(g => g.off) ? 'Grey pieces will not be learned. Tap one to include it, or tap a wrong label to leave it out.' : 'This is what it will learn. Tap a wrong label to leave it out.'); return; }
+    fixing.plain = true; fixing.count = strokes.length; $('fixSave').textContent = 'Save the word only';
+    say('fixStatus','InkPad could not tell the letters apart. Clear it and try again so it can learn them, or save just the word.',true); return;
+  }
+  for (const g of new Set(items.map(g => g.ref))) if (g) g.x = (g.x||0)+1;   // the versions you rejected get used less
+  const segs = fixing.segs, n = segs ? learnFrom(segs, one, u, false, 'fix') : 0;
+  const mine = {s:pack(mapStrokes(strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'};
+  if (word.length > 1) data.whole[word] = [...(data.whole[word]||[]).slice(-3), mine]; else if (!n) addSample(data.glyphs, word, mine);
+  const ok = persist(), got = n ? [...new Set(segs.filter(g => !g.off).map(g => g.key))].join(', ') : ''; $('fix').close(); render();
+  say('composeStatus', ok ? (got ? `Learned “${word}” and these pieces of it: ${got}. Your other words use them too.` : `Learned “${word}” as a whole word.`) : SAVE_FAIL, !ok);
 };
 $('text').oninput = queue; $('paper').onchange = () => render(); $('ink').oninput = () => { markInk(); queue(); };
 $('shuffle').onclick = () => { seed = Math.random()*1e9|0; render(); };
