@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InkPad: your handwriting, typed</title>
 <meta name="description" content="Teach InkPad your handwriting, then type anything and get it back in your own hand.">
+<meta name="theme-color" content="#e6ebf4">
+<meta name="apple-mobile-web-app-title" content="InkPad">
+<meta property="og:title" content="InkPad: your handwriting, typed">
+<meta property="og:description" content="Teach InkPad your handwriting, then type anything and get it back in your own hand.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232440c4'/%3E%3Cpath d='M7 20c4-12 7-12 6-4s3 6 5 1 4-4 3 0 2 4 4 1' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,7 +82,10 @@ section.now b{font-size:76px;line-height:1;font-weight:600;min-width:62px;text-a
 .facts dt{font-size:14px;color:var(--muted)}
 .facts dd{margin:2px 0 0;font-weight:750;font-size:18px}
 
-.compose{display:grid;grid-template-columns:310px minmax(0,1fr);gap:26px}
+.compose{display:grid;grid-template-columns:310px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:26px}
+.compose .words{grid-area:1/1}
+.compose .settings{grid-area:2/1}
+.compose .result{grid-area:1/2/3/3}
 textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
 .field{margin-top:14px}
 .field label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px}
@@ -109,6 +116,8 @@ input[type=color]{width:42px;height:36px;border:1px solid var(--line);border-rad
 .word{position:absolute;min-height:0;padding:0;border:0;border-radius:4px;background:none}
 .word:hover,.word:focus-visible{background:#2440c41c;box-shadow:0 2px 0 var(--ink)}
 dialog{border:0;border-radius:14px;padding:24px;width:min(680px,calc(100vw - 24px));color:var(--text);box-shadow:0 20px 70px #18213d55}
+dialog{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+dialog h2:focus{outline:none}
 dialog::backdrop{background:#18213d80}
 dialog h2{font-size:22px}
 dialog>p{color:var(--muted);margin:5px 0 14px}
@@ -116,10 +125,22 @@ dialog>p{color:var(--muted);margin:5px 0 14px}
 input[type=email],input[type=password]{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px}
 .check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.dots{display:flex;gap:6px;margin-bottom:12px;min-height:64px;align-items:center;flex-wrap:wrap}
+.dots span{width:52px;height:62px;border:1.5px dashed var(--line);border-radius:9px;display:grid;place-items:center}
+.dots .yes{border:1.5px solid var(--good)}
+.dots .no{border:1.5px solid var(--margin)}
 .built{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;color:var(--muted)}
-.built button{padding:3px 9px;min-height:34px;font-size:15px}
+.built button{padding:2px 8px 4px;min-height:34px;font-size:14px;line-height:1.2;color:var(--muted)}
 .link{border:0;background:none;padding:0;min-height:0;color:var(--ink);text-decoration:underline;font-weight:400}
 
+#oops{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;background:var(--text);color:#fff;border-radius:11px;padding:14px 16px;display:flex;gap:14px;align-items:center;justify-content:space-between;z-index:9;box-shadow:0 10px 40px #18213d55}
+#privacy ul{margin:0 0 16px;padding-left:20px}
+#privacy li{margin-bottom:8px}
+
+@media(min-width:561px) and (max-width:820px){
+  #letters .bar .spacer,dialog .bar .spacer{flex:1!important}
+  #letters .bar .primary,#letters #again,dialog .bar .spacer~button{flex:none!important}
+}
 @media(max-width:820px){
   #writeBar .spacer{display:none}
   #writeBar{gap:6px}
@@ -133,9 +154,18 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
   #accountBtn{position:absolute;top:16px;right:12px}
   .wrap{position:relative}
   dialog{padding:18px 15px}
+  #letters .bar .spacer,dialog .bar .spacer{flex:0 0 100%}
+  #letters .bar .primary,#letters #again,dialog .bar .spacer~button{flex:1}
   .wrap{padding:16px 12px 40px}
   .sheet{padding:18px 15px}
-  .letters,.compose{grid-template-columns:minmax(0,1fr);gap:20px}
+  .letters{grid-template-columns:minmax(0,1fr);gap:20px}
+  .side{display:contents}
+  section.now{order:-1}
+  .compose{display:flex;flex-direction:column;gap:14px}
+  .compose .result{order:1}
+  .compose .settings{order:2}
+  textarea{min-height:110px}
+  #preview{min-height:180px}
   .steps{width:100%}
   .steps button{flex:1;padding:8px 6px}
   .facts{grid-template-columns:1fr 1fr}
@@ -146,6 +176,7 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
 </style>
 </head>
 <body>
+<noscript><p style="padding:24px;font:16px system-ui">InkPad needs JavaScript to draw your handwriting. Turn it on in your browser settings and reload.</p></noscript>
 <div class="wrap">
 <header>
   <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2440c4"/><path d="M7 20c4-12 7-12 6-4s3 6 5 1 4-4 3 0 2 4 4 1" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>InkPad</h1>
@@ -176,7 +207,7 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
     </div>
     <aside class="side">
       <section class="now"><b id="nowChar">a</b><div><h3 id="nowName"></h3>
-        <div class="bar" style="margin-top:8px"><button id="prev" aria-label="Previous letter">←</button><button id="next" aria-label="Next letter">→</button></div></div></section>
+        <div class="bar" style="margin-top:8px"><button id="prev" aria-label="Previous letter">←</button><button id="next" aria-label="Next letter">→</button><button id="trainThis">Train it</button></div></div></section>
       <section><h3>Saved versions</h3>
         <div class="versions" id="versions"></div>
         <p class="small muted">Two or three versions of common letters like e, t and a stop the result looking copy-pasted.</p></section>
@@ -212,20 +243,23 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
   <div class="status" id="lineStatus" role="status"></div>
   <dl class="facts" id="facts"></dl>
   <div class="bar" id="joins"></div>
+  <div class="bar" id="weak"></div>
 </section>
 
 <section class="sheet" id="compose" hidden>
   <div class="head"><div><h2>Type it, get it in your handwriting</h2></div></div>
   <div class="compose">
-    <div>
+    <div class="words">
       <label for="text" class="small" style="font-weight:600">Your text</label>
       <textarea id="text" spellcheck="false" autocorrect="off" autocomplete="off">Hi! This is my own handwriting, and I only had to type it.</textarea>
+    </div>
+    <div class="settings">
       <div class="field"><label for="ink">Ink</label><div class="swatches" id="swatches"><input type="color" id="ink" value="#1f2f8f" aria-label="Custom ink color"></div></div>
       <div class="field"><label for="paper">Background</label>
         <select id="paper"><option value="none">Transparent</option><option value="plain">Plain white paper</option><option value="lined">Lined paper</option><option value="grid">Grid paper</option></select></div>
       <div id="sliders"></div>
     </div>
-    <div>
+    <div class="result">
       <p class="small muted" style="margin-bottom:8px">Don’t like a word? Click it in the image and write it yourself.</p>
       <div id="preview"></div>
       <div class="bar">
@@ -241,19 +275,44 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
 
 <div class="foot">
   <span class="small muted" id="where"></span>
-  <span><button class="quiet" id="backup">Back up</button><button class="quiet" id="restore">Restore</button><button class="quiet" id="reset">Start over</button></span>
+  <span><button class="quiet" id="backup">Back up</button><button class="quiet" id="restore">Restore</button><button class="quiet" id="reset">Start over</button><button class="quiet" id="privacyBtn">Privacy</button></span>
   <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 </div>
 </div>
 
+<div id="oops" role="alert" hidden><span>Something went wrong. What you have saved is safe. Reload to carry on.</span><button id="oopsGo">Reload</button></div>
+
+<dialog id="privacy" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle" tabindex="-1">Your privacy</h2>
+  <p>What InkPad keeps, and where.</p>
+  <ul>
+    <li><b>Without an account,</b> your handwriting and text stay in this browser and are not sent anywhere.</li>
+    <li><b>With an account,</b> your email and handwriting are stored with Google Firebase so they can follow you between devices. Only you can open your handwriting. What you type is never uploaded.</li>
+    <li><b>Sharing is optional.</b> If it is on, other signed-in people’s copies of InkPad can read averages of yours: letter sizes, spacing and rough shapes, with no name or email attached.</li>
+    <li><b>Delete it any time.</b> Start over erases your handwriting. Delete account, under Account, removes everything.</li>
+  </ul>
+  <div class="bar"><span class="spacer"></span><button class="primary" id="privacyOk">Close</button></div>
+</dialog>
+
 <dialog id="fix" aria-labelledby="fixTitle">
-  <h2 id="fixTitle"></h2>
-  <p>Write it how it should look. InkPad uses your version of this word from now on, and learns the letters in it. If one piece is wrong, press × to throw it away.</p>
+  <h2 id="fixTitle" tabindex="-1"></h2>
+  <p>Write it how it should look. InkPad uses your version of this word from now on, and learns the letters in it. If one of the pieces below looks wrong, tap it to throw it away.</p>
   <div class="built" id="built"></div>
   <div class="pad" id="fixBox"><canvas id="fixPad" aria-label="Rewrite area"></canvas></div>
   <div class="status" id="fixStatus" role="status"></div>
   <div class="bar"><button id="fixUndo">Undo</button><button id="fixClear">Clear</button><span class="spacer"></span>
     <button id="fixForget" hidden>Forget my version</button><button id="fixCancel">Cancel</button><button class="primary" id="fixSave">Use my version</button></div>
+</dialog>
+
+<dialog id="train" aria-labelledby="trainTitle">
+  <h2 id="trainTitle" tabindex="-1"></h2>
+  <p id="trainText"></p>
+  <div id="trainWork">
+    <div class="dots" id="trainDots" aria-hidden="true"></div>
+    <div class="pad" id="trainBox"><canvas id="trainPad" aria-label="Write the letter here"></canvas></div>
+    <div class="status" id="trainStatus" role="status"></div>
+  </div>
+  <div class="bar"><button id="trainUndo">Undo</button><button id="trainClear">Clear</button><span class="spacer"></span><button id="trainStop">Not now</button><button class="primary" id="trainGo"></button></div>
 </dialog>
 
 <dialog id="account" aria-labelledby="accTitle">
@@ -280,6 +339,11 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
 <script>
 (() => {
 'use strict';
+/* If anything unexpected breaks, say so instead of leaving a frozen page */
+const oops = () => { document.getElementById('oops').hidden = false; };
+addEventListener('error', e => { if (e.error) oops(); });
+addEventListener('unhandledrejection', e => { if (e.reason instanceof Error && !/firebase|network|fetch|load|abort/i.test(e.reason.name+e.reason.message)) oops(); });
+document.getElementById('oopsGo').onclick = () => location.reload();
 /* ---------- Basics ----------
    Everything is stored as pen strokes, never as pictures.
    Units: 1 = height of a small letter like "x". y = 0 is the line, up is negative.
@@ -294,7 +358,7 @@ const MAX_VERSIONS = 12;
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x,y) => x-y), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 const dict = () => Object.create(null);
-const blank = () => ({v:3, glyphs:dict(), whole:dict(), sizes:dict(), drill:dict(), gaps:[], pairs:dict(), words:[], wobble:[], lines:0, prog:dict()});
+const blank = () => ({v:3, glyphs:dict(), whole:dict(), sizes:dict(), drill:dict(), gaps:[], pairs:dict(), words:[], wobble:[], lines:0, prog:dict(), missed:dict()});
 
 function validData(d) {
   if (!d || (d.v !== 2 && d.v !== 3) || typeof d.glyphs !== 'object' || !d.glyphs) return null;
@@ -315,6 +379,7 @@ function validData(d) {
   for (const f of ['sizes','drill','pairs']) for (const [k,v] of Object.entries(d[f] || {})) if (nums(v).length) out[f][k] = nums(v);
   for (const f of ['gaps','words','wobble']) out[f] = nums(d[f]);
   for (const [k,v] of Object.entries(d.prog || {})) if (Number.isInteger(v) && v >= 0) out.prog[k] = v;
+  for (const [k,v] of Object.entries(d.missed || {})) if (k.length === 1 && Array.isArray(v)) out.missed[k] = v.filter(n => n === 0 || n === 1).slice(-6);
   out.lines = Number.isInteger(d.lines) ? d.lines : 0;
   return out;
 }
@@ -324,7 +389,7 @@ function mergeData(a, b) {                        // keep everything learned on 
   for (const f of ['glyphs','whole']) for (const k of Object.keys(b[f])) {
     const have = new Map((out[f][k]||[]).map(g => [JSON.stringify(g.s), g])), extra = [];
     for (const g of b[f][k]) { const same = have.get(JSON.stringify(g.s)); if (!same) extra.push(g); else if (g.x > (same.x||0)) same.x = g.x; }
-    out[f][k] = [...(out[f][k]||[]), ...extra].slice(-MAX_VERSIONS);
+    out[f][k] = trim([...(out[f][k]||[]), ...extra]);
   }
   for (const f of ['sizes','drill','pairs']) for (const k of Object.keys(b[f])) if ((out[f][k]||[]).length < b[f][k].length) out[f][k] = b[f][k];
   for (const f of ['gaps','words','wobble']) if (out[f].length < b[f].length) out[f] = b[f];
@@ -413,10 +478,11 @@ function steady(s) {
 function setInk(c, color) { c.strokeStyle = c.fillStyle = color; c.lineCap = c.lineJoin = 'round'; }
 
 /* Left and right outline of a letter, used to space letters by their actual shape */
-const BIN = .1, BINS = 60, BIN0 = -3.6;
+const BIN = .1, BINS = 60, BIN0 = -3.6, FOOT = Math.round((.1-BIN0)/BIN), HIGH = Math.round((-.25-BIN0)/BIN);
 function outline(strokes) {
   const L = new Float64Array(BINS).fill(1e9), R = new Float64Array(BINS).fill(-1e9);
-  const put = (x,y) => { const b = Math.round((y-BIN0)/BIN);
+  const l0 = new Float64Array(BINS).fill(1e9), r0 = new Float64Array(BINS).fill(-1e9); let low = -9;       // exact, without the softening, for tails
+  const put = (x,y) => { const b = Math.round((y-BIN0)/BIN); if (y > low) low = y; if (b >= 0 && b < BINS) { if (x<l0[b]) l0[b] = x; if (x>r0[b]) r0[b] = x; }
     for (let i=Math.max(0,b-2); i<=Math.min(BINS-1,b+2); i++) { if (x<L[i]) L[i]=x; if (x>R[i]) R[i]=x; } };
   for (const s of strokes) {
     put(s[0],s[1]);
@@ -425,12 +491,20 @@ function outline(strokes) {
       for (let k=1; k<=n; k++) put(s[i-3]+(s[i]-s[i-3])*k/n, s[i-2]+(s[i+1]-s[i-2])*k/n);
     }
   }
-  return {L, R};
+  // l and r: the letter's body, leaving out tails that swing below the line
+  const foot = low > .35 ? HIGH : FOOT;                    // a hook can curl back up almost to the line, so look higher up
+  let l = 1e9, r = -1e9; for (let i=0; i<=foot; i++) { if (L[i]<l) l = L[i]; if (R[i]>r) r = R[i]; }
+  if (l > 1e8) for (let i=0; i<BINS; i++) { if (L[i]<l) l = L[i]; if (R[i]>r) r = R[i]; }
+  return {L, R, l, r, l0, r0, foot};
 }
-function nearest(a, b) {                // tightest horizontal distance where both have ink, or null
-  let m = 1e9;
-  for (let i=0; i<BINS; i++) if (a.R[i] > -1e8 && b.L[i] < 1e8) m = Math.min(m, b.L[i]-a.R[i]);
-  return m < 1e8 ? m : null;
+/* How close two letters are if b is drawn at the same origin as a.
+   near and mean: between their bodies. tail: below the line, where people let tails tuck under the letter before. */
+function spacing(a, b) {
+  let near = 1e9, tail = 1e9, sum = 0, n = 0; const foot = Math.min(a.foot, b.foot);
+  for (let i=0; i<=foot; i++) if (a.R[i] > -1e8 && b.L[i] < 1e8) near = Math.min(near, b.L[i]-a.R[i]);
+  for (let i=foot+1; i<BINS; i++) if (a.r0[i] > -1e8 && b.l0[i] < 1e8) tail = Math.min(tail, b.l0[i]-a.r0[i]);
+  if (near < 1e8) for (let i=0; i<=foot; i++) if (a.R[i] > -1e8 && b.L[i] < 1e8) { sum += Math.min(b.L[i]-a.R[i], near+.5); n++; }
+  return {near:near < 1e8 ? near : null, mean:n ? sum/n : null, tail:tail < 1e8 ? tail : null};
 }
 
 /* ---------- What each character normally looks like ---------- */
@@ -453,14 +527,17 @@ function typical(ch) {
 }
 const tallness = e => Math.max(.05, e.b-e.t);
 const sitsOnLine = ch => normal(ch).b === 0 && !DESC.has(ch) && ch !== 'Q';
-const settles = (ch, foot) => sitsOnLine(ch) && !(ch === 'f' && foot > .35);     // some people loop an f below the line
+// some people give f, z, J or Y a tail below the line: the top is where it should be, but the foot hangs down
+const tailed = (ch, b) => sitsOnLine(ch) && /[a-z]/i.test(ch) && b.b > .35 && b.t < normal(ch).t*.62 && (ch === 'f' || /[zjyg]/i.test(ch) || b.b > .55);
+const upHeight = (ch, b) => tailed(ch,b) ? -b.t : b.h;
+const settles = (ch, b) => sitsOnLine(ch) && !tailed(ch,b);
 const hangs = ch => !!VERT[ch] && !/[ijt]/.test(ch) && normal(ch).b !== 0;
 const groupOf = ch => XLET.has(ch) ? 'x' : DESC.has(ch) ? 'd' : TALL.has(ch) ? 't' : UPPER.includes(ch) ? 'U' : DIGITS.includes(ch) ? '0' : ch;
 
 /* How tall each of your letters should be, compared with a small letter.
    Best evidence first: the sizes drill, then real lines, then the single-letter pad. */
 function heights() {
-  const raw = dict(), H = dict(), hOf = (ch, src) => (data.glyphs[ch]||[]).filter(g => g.src === src).map(g => bounds(g.s).h);
+  const raw = dict(), H = dict(), hOf = (ch, src) => (data.glyphs[ch]||[]).filter(g => g.src === src).map(g => upHeight(ch,bounds(g.s)));
   const padX = [...XLET].flatMap(c => hOf(c,'pad')), unit = padX.length >= 3 ? clamp(median(padX), .25, 1.8) : 1;
   for (const ch of CHARS) {
     const usual = tallness(typical(ch)), soft = (h,k) => usual*Math.pow(clamp(h/usual,.4,2.6), k);
@@ -475,6 +552,7 @@ function heights() {
     const kin = /[a-z0-9]/i.test(ch) ? CHARS.filter(c => raw[c] && groupOf(c) === groupOf(ch)).map(c => raw[c]/H[c].usual) : [];
     out[ch] = kin.length ? H[ch].usual*median(kin) : H[ch].pad || H[ch].usual;
   }
+  const lift = clamp(median([...'bdhkl'].map(c => out[c]/H[c].usual)), .65, 1.5); for (const c of '!?&') out[c] = H[c].usual*lift*clamp((H[c].pad||H[c].usual)/H[c].usual, .9, 1.12);   // as tall as your tall letters
   out.unit = unit;
   return out;
 }
@@ -508,20 +586,32 @@ function prepared() {
         return finish([...fixed, move(p.dot, x, y, Math.min(1, .16/Math.max(d.w,d.h,.01)))], g);
       }
       const b = bounds(g.s), big = H[ch] > .45;
-      const k = big && b.h > .05 ? H[ch]/b.h*clamp(Math.pow(b.h/H[ch], .1), .95, 1.05) : g.src === 'pad' ? clamp(1/H.unit, .7, 1.6) : 1;
+      const up = upHeight(ch,b), k = big && b.h > .05 ? H[ch]/up*clamp(Math.pow(up/H[ch], .1), .95, 1.05) : g.src === 'pad' ? clamp(1/H.unit, .7, 1.6) : 1;
       if (hangs(ch)) {                                       // apostrophes, dashes: resize in place, near their usual height
         const z = clamp(k,.6,1.7), n = typical(ch), mid = (n.t+n.b)/2*(n.t < -1.2 ? lift : 1), c = (b.t+b.b)/2, to = mid+clamp(c-mid,-.3,.3);
         return finish(mapStrokes(g.s,(x,y) => [x*z,(y-c)*z+to]), g);
       }
-      const drop = settles(ch,b.b) ? b.b*.85 : 0;            // settle floating letters onto the line
+      const drop = settles(ch,b) ? b.b*.85 : 0;            // settle floating letters onto the line
       return finish(mapStrokes(g.s,(x,y) => [x*k,(y-drop)*k]), g);
     });
+    if (/[gpqy]/.test(ch)) {
+      const tops = out[ch].map(g => bounds(g.s).t), m = clamp(median(tops), -1.35, -.9);
+      out[ch] = out[ch].map((g,i) => { const dy = clamp(tops[i], m-.07, m+.07)-tops[i]; return Math.abs(dy) < .01 ? g : finish(mapStrokes(g.s,(x,y) => [x,y+dy]), g.g); });
+    }
     measure(ch);
   }
   const extent = ch => ext[ch] || (n => ({t:n.t, b:n.b, w:n.w}))(typical(ch));
-  // letters picked up from sentences must look more like themselves than like another letter you drew
-  const sure = {glyphs:dict(), extent}; for (const ch of Object.keys(out)) { const l = out[ch].filter(g => g.g.src !== 'line'); if (l.length) sure.glyphs[ch] = l; }
-  for (const ch of Object.keys(out)) if (sure.glyphs[ch]) { const l = out[ch].filter(g => g.g.src !== 'line' || !doubtful(sure, ch, g.s)); if (l.length < out[ch].length) { out[ch] = l; measure(ch); } }
+  // letters picked up from writing are checked against the ones you drew, and bad ones are never used
+  briefJudge(out);
+  for (const ch of Object.keys(out)) {
+    const l = out[ch].filter(g => {
+      if (g.g.src === 'pad' || g.g.sure) return true;
+      const v = verdicts.get(g.g); if (v && v.sig === judge.sig[ch]) return v.ok;
+      const ok = !imposter(ch, g.s); verdicts.set(g.g, {sig:judge.sig[ch], ok}); return ok;
+    });
+    const best = dependable(l.length ? l : out[ch]);
+    if (best.length < out[ch].length) { out[ch] = best; measure(ch); }
+  }
   const P = {glyphs:out, extent};
   // joined letters are sized from the letters inside them
   const fit = (key, g) => {
@@ -537,15 +627,15 @@ function prepared() {
     const known = [...key].every(c => out[c]);
     let ok = data.glyphs[key].filter(g => !(known && g.x)).map(g => fit(key,g)).filter(g => g && !doubtful(P,key,g.s));
     // trust a join once you have written it the same way twice, or confirmed it yourself in a correction
-    if (known) { const gs = ok.map(g => gridOf(g.s)); ok = ok.filter((g,i) => g.g.src === 'fix' || gs.some((q,n) => n !== i && gridGap(q,gs[i]) < .95)); }
+    if (known) { const gs = ok.map(g => gridOf(g.s)); ok = ok.filter((g,i) => g.g.src === 'fix' || gs.filter((q,n) => n !== i && gridGap(q,gs[i]) < 0.7).length >= 1); }
     if (ok.length) out[key] = ok;
   }
   const whole = dict();
   for (const key of Object.keys(data.whole)) { const ok = data.whole[key].map(g => wholeWord(key,g,P,H,finish)).filter(Boolean); if (ok.length) whole[key] = ok; }
   const joins = Object.keys(out).filter(k => k.length > 1).sort((a,b) => b.length-a.length);
   // very wide practice spacing is pulled part of the way back, so words hold together
-  const gap = data.gaps.length >= 4 ? clamp(.3+(median(data.gaps)-.3)*.7, -.05, .6) : shared?.g ?? .3;
-  const word = data.words.length >= 2 ? clamp(1.05*Math.pow(median(data.words)/1.05, .6), .6, 1.6) : shared?.w ?? 1.05;
+  const gap = data.gaps.length >= 4 ? clamp(.28+(median(data.gaps)-.28)*.5, -.05, .42) : shared?.g ?? .3;
+  const word = data.words.length >= 2 ? clamp(1.05*Math.pow(median(data.words)/1.05, .5), .7, 1.45) : shared?.w ?? 1.05;
   const wobble = data.wobble.length >= 6 ? clamp(median(data.wobble.map(Math.abs))*1.2, .015, .1) : .05;
   return cache = Object.assign(P, {whole, joins, gap, word, wobble});
 }
@@ -566,7 +656,7 @@ function wholeWord(key, g, P, H, finish) {
     if (q.key.length > 1) return s;
     const p = /[ij]/.test(q.key) ? splitDot(s) : null, body = p ? p.body : s, b = bounds(body), cx = (b.l+b.r)/2;
     const tall = q.key === 'i' ? 1 : q.key === 'j' ? 1.75 : tallness(P.extent(q.key)), k = tall < .45 ? 1 : clamp(Math.pow(tall/Math.max(b.h,.1),.6),.6,1.9);
-    const foot = settles(q.key,b.b) ? b.b*.3 : b.b, done = mapStrokes(body,(x,y) => [cx+(x-cx)*Math.min(k,1.4),(y-b.b)*k+foot]);
+    const foot = settles(q.key,b) ? b.b*.3 : b.b, hang = /[gpqy]/.test(q.key) ? (P.extent(q.key).t-(foot-b.h*k))*.7 : 0, done = mapStrokes(body,(x,y) => [cx+(x-cx)*Math.min(k,1.4),(y-b.b)*k+foot+hang]);
     if (!p) return done;
     const f = bounds(done), d = bounds([p.dot]); return [...done, move(p.dot, clamp((d.l+d.r)/2,f.l-.15,f.r+.3), f.t-clamp(b.t-(d.t+d.b)/2,.32,.7), Math.min(1,.16/Math.max(d.w,d.h,.01)))];
   }), g);
@@ -583,18 +673,23 @@ const tidy = t => t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"'
 const coreOf = w => (w.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u)||[''])[0];
 function compose(text, maxW, opt) {     // widths in letter units; returns placed glyphs per line
   const P = prepared(), rand = rng(opt.seed), decks = dict(), missing = new Set();
-  const pick = key => {                 // go through every version before repeating one
-    const all = P.glyphs[key], n = all.length; let d = decks[key];
-    if (!d || !d.left.length) {
-      let left = [...Array(n).keys()];
-      const good = left.filter(i => !(all[i].g.x > 1)); if (good.length) left = good;     // skip versions you keep rewriting
-      const mine = left.filter(i => all[i].g.src === 'fix'); left = [...left, ...mine, ...mine, ...mine];   // favour ones you corrected
-      left.sort(() => rand()-.5);
-      if (d && n > 1 && left[left.length-1] === d.last) left.reverse();
-      d = decks[key] = {left, last:-1};
+  // Different ways you write the same letter take equal turns, however many samples each one has
+  const pick = (name, all) => {
+    let d = decks[name];
+    if (!d) {
+      const fine = all.filter(g => !(g.g.x > 1)), use = fine.length ? fine : all, groups = [];
+      for (const [i,k] of styles(use).entries()) (groups[k] ||= {list:[], left:[], last:null}).list.push(use[i]);
+      d = decks[name] = {groups, turn:[], last:null};
     }
-    d.last = d.left.pop(); return P.glyphs[key][d.last];
+    if (!d.turn.length) {
+      d.turn = mix(d.groups.flatMap(g => g.list.some(q => q.g.src === 'fix') && d.groups.length > 1 ? [g,g] : [g]));   // a style you corrected to gets one extra turn
+      if (d.turn[d.turn.length-1] === d.last) d.turn.reverse();
+    }
+    const g = d.last = d.turn.pop();
+    if (!g.left.length) { g.left = mix(g.list); if (g.list.length > 1 && g.left[g.left.length-1] === g.last) g.left.reverse(); }
+    return g.last = g.left.pop();
   };
+  const mix = l => { const a = [...l]; for (let i=a.length-1; i>0; i--) { const j = Math.floor(rand()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
   const setWord = word => {
     const items = []; let x = 0, prev = null, i = 0;
     const full = coreOf(word); let core = full;
@@ -602,12 +697,12 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
     const at = core && P.whole[core] ? word.indexOf(core) : -1;
     while (i < word.length) {
       let key = word[i], own = null;
-      if (i === at) { key = core; const l = P.whole[core], ok = l.filter(v => !v.g.x), from = ok.length ? ok : l.slice(-1); own = from[Math.floor(rand()*from.length)]; }
-      const join = own ? null : P.joins.find(j => word.startsWith(j, i) && ([...j].some(c => !P.glyphs[c]) || rand() < .8));
+      if (i === at) { key = core; const l = P.whole[core], ok = l.filter(v => !v.g.x), from = ok.length ? ok : l.slice(-1); own = pick('word '+core, from); }
+      const join = own ? null : P.joins.find(j => word.startsWith(j, i) && ([...j].some(c => !P.glyphs[c]) || rand() < .6));
       if (join) key = join; else if (!own) key = String.fromCodePoint(word.codePointAt(i));
       let g;
       if (own || P.glyphs[key]) {
-        const src = own || pick(key), m = own ? opt.loose*.5 : opt.loose;
+        const src = own || pick(key, P.glyphs[key]), m = own ? opt.loose*.5 : opt.loose;
         const rot = (rand()-.5)*.055*m, sx = 1+(rand()-.5)*.09*m, sy = 1+(rand()-.5)*.09*m;
         const a = .028*m, p1 = rand()*7, p2 = rand()*7, cx = src.w/2;
         const s = mapStrokes(src.s, (X,Y) => {
@@ -623,16 +718,22 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
       }
       if (prev) {
         let want = P.gap;
-        const pk = prev.key.slice(-1)+key[0], pr = data.pairs[pk] || (shared?.p[pk] !== undefined && [shared.p[pk]]);
-        if (pr) want = want*.4 + clamp(median(pr),-.25,.75)*.6;
-        want += opt.spacing + (rand()-.5)*.09*opt.loose;
-        const n = prev.o && g.o ? nearest(prev.o, g.o) : null;
-        const flush = prev.w + want;
-        x += n === null ? flush : clamp(want-n, prev.w-Math.min(.32,prev.w*.4), flush+.15);
+        const pk = prev.key.slice(-1)+key[0], own = data.pairs[pk], pr = own ? median(own) : shared?.p[pk];
+        // a pair you have written often gets its own spacing; one lucky example barely counts
+        if (pr !== undefined) want += clamp(pr-want, -.22, .22)*(own ? own.length/(own.length+3) : .3);
+        want += opt.spacing + (rand()-.5)*.07*opt.loose;
+        if (!prev.o || !g.o) x += prev.w + want;
+        else {
+          const q = spacing(prev.o, g.o), side = prev.o.r-g.o.l;
+          let to = q.near === null ? side+want*.6 : clamp(want+.07-(.6*q.near+.4*q.mean), Math.max(side-.32, .05-q.near), Math.max(side+want+.1, .05-q.near));
+          if (q.tail !== null && .05-q.tail > to) to = Math.min(.05-q.tail, to+(prev.o.foot === HIGH && g.o.foot === HIGH ? .45 : .2));      // give crowded tails a little room, not a whole letter
+          x += to;
+        }
       }
       g.x = x; items.push(g); prev = g; i += key.length;
     }
-    return {items, w:prev ? x+prev.w : 0, text:word};
+    // a tail at the start of a word hangs into the space before it
+    return {items, w:items.reduce((m,g) => Math.max(m,g.x+g.w), 0), lead:items[0]?.o ? Math.max(0,items[0].o.l) : 0, text:word};
   };
   const lines = [];
   for (const para of text.split('\n')) {
@@ -648,9 +749,10 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
       }
       for (const w of chunks) {
         if (line.items.length && (line.w+pending+w.w > maxW || chunks.length > 1)) { lines.push(line); line = {items:[], w:0, words:[]}; pending = 0; }
-        line.words.push({x:line.w+pending, w:w.w, text:w.text, items:w.items});
-        for (const g of w.items) { g.x += line.w+pending; line.items.push(g); }
-        line.w += pending+w.w; pending = 0;
+        const from = line.w+pending-Math.min(w.lead, line.items.length ? Math.max(0,pending-.3) : .5);
+        line.words.push({x:from, w:w.w, text:w.text, items:w.items});
+        for (const g of w.items) { g.x += from; line.items.push(g); }
+        line.w = from+w.w; pending = 0;
       }
     }
     lines.push(line);
@@ -757,9 +859,7 @@ function sizeLetterPad() {
 function saveLetter() {
   if (!lp.strokes.length) return false;
   const {u, base} = lp.g, b = bounds(lp.strokes), ch = CHARS[at];
-  const list = data.glyphs[ch] ||= [];
-  list.push({s:pack(mapStrokes(lp.strokes,(x,y) => [(x-b.l)/u, (y-base)/u])), src:'pad'});
-  if (list.length > MAX_VERSIONS) list.shift();
+  addSample(data.glyphs, ch, {s:pack(mapStrokes(lp.strokes,(x,y) => [(x-b.l)/u, (y-base)/u])), src:'pad'});
   const ok = persist(); lp.clear();
   say('letterStatus', ok ? `Saved “${ch}”.` : SAVE_FAIL, !ok);
   return true;
@@ -814,9 +914,9 @@ $('saveNext').onclick = () => {
   const note = $('letterStatus').textContent; go(at+1); if (at === LOWER.length) say('letterStatus', note+' Small letters done. Try Learn now, or carry on with capitals.');
 };
 document.addEventListener('keydown', e => {
-  if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || $('account').open) return;
+  if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || $('account').open || $('train').open && e.key === 'Enter') return;
   if (e.key.toLowerCase() === 'z' && (e.ctrlKey||e.metaKey)) {
-    const pad = $('fix').open ? fp : !$('letters').hidden ? lp : !$('practice').hidden ? pl : null;
+    const pad = $('train').open ? tp : $('fix').open ? fp : !$('letters').hidden ? lp : !$('practice').hidden ? pl : null;
     if (pad && !pad.locked) { e.preventDefault(); pad.undo(); }
   } else if (e.key === 'Enter' && !$('letters').hidden && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('saveNext').click(); }
 });
@@ -861,11 +961,75 @@ function doubtful(P, key, strokes, before='', after='') {
   const grid = gridOf(strokes), own = shapeGap(P,key,grid); if (own === null) return false;
   const beats = (k, by) => { if (!k || k === key) return false; const d = shapeGap(P,k,grid); return d !== null && d < own*by; };
   if (key.length > 1) {
-    if (own > 1.3) return true;
+    if (own > 1.3 || strokes.length > [...key].reduce((a,c) => a+(looks(P,c).strokes||2), 0)) return true;
     if ([...key].some(c => beats(c,1)) || beats(key.slice(1),.95) || beats(key.slice(0,-1),.95)) return true;
   }
   if (after && beats(key+after,.85) || before && beats(before+key,.85)) return true;
   return key.length === 1 && own > .55 && Object.keys(P.glyphs).some(c => c.length === 1 && c.toLowerCase() !== key.toLowerCase() && beats(c,.62));
+}
+
+/* The judge knows each letter only from the ones you drew one at a time (or, failing that, the most typical sample),
+   so a bad sample can never vouch for another bad one. */
+const judge = {glyphs:dict(), look:dict(), runs:dict(), sig:dict(), extent:typical}, tags = new WeakMap(), verdicts = new WeakMap();
+let tagNo = 0; const tag = g => { if (!tags.has(g)) tags.set(g, ++tagNo); return tags.get(g); };
+function briefJudge(out) {
+  for (const ch of new Set([...Object.keys(judge.sig), ...Object.keys(out).filter(k => k.length === 1)])) {
+    const all = out[ch] || [], drawn = (l => l.some(g => !(g.g.x > 1)) ? l.filter(g => !(g.g.x > 1)) : l)(all.filter(g => g.g.src === 'pad')), list = drawn.length ? drawn : all, sig = list.map(g => tag(g.g)).join();
+    if (judge.sig[ch] === sig) continue;
+    if (list.length) { judge.glyphs[ch] = list; judge.sig[ch] = sig; } else { delete judge.glyphs[ch]; delete judge.sig[ch]; }
+    delete judge.look[ch]; for (const k of Object.keys(judge.runs)) if (k.includes(ch)) delete judge.runs[k];
+  }
+}
+const across = strokes => {             // widest empty column inside a letter
+  const iv = strokes.map(q => { const b = bounds([q]); return [b.l,b.r]; }).sort((a,b) => a[0]-b[0]); let end = null, gap = 0;
+  for (const [l,e] of iv) { if (end !== null) gap = Math.max(gap, l-end); end = end === null ? e : Math.max(end,e); } return gap;
+};
+/* Is this single letter carrying part of its neighbour (an "e" that is really "et"), or a different letter altogether? */
+function imposter(key, strokes) {
+  if (!/^[a-z0-9]$/i.test(key) || !judge.glyphs[key]) return false;
+  const L = looks(judge,key), grid = gridOf(strokes), own = shapeGap(judge,key,grid), extra = strokes.length > L.strokes;
+  if (own > 1.05) return true;
+  if (own < .3 && !extra) return false;
+  if (extra && across(strokes)/Math.max(bounds(strokes).h,.2) - across(L.pic)/Math.max(L.b-L.t,.2) > .04) return true;
+  const limit = own*(extra ? 1.05 : .8);
+  for (const c of LOWER) if (judge.glyphs[c]) {
+    for (const k of [key+c, c+key]) { const d = shapeGap(judge,k,grid); if (d !== null && d < limit) return true; }
+    if (own > .5 && c !== key.toLowerCase() && shapeGap(judge,c,grid) < own*.7) return true;
+  }
+  return false;
+}
+
+/* Sort samples of one letter into the different ways you write it */
+const gridMemo = new WeakMap(), gridFor = g => { let q = gridMemo.get(g); if (!q) gridMemo.set(g, q = gridOf(g.s)); return q; };
+function styles(list) {
+  const lead = []; return list.map(g => { const q = gridFor(g.g || g); let k = lead.findIndex(l => gridGap(l,q) < .6); if (k < 0) k = lead.push(q)-1; return k; });
+}
+/* Which samples to write with. A style earns its turn once you drew it on purpose, it is close to one you drew,
+   or you have written it that way several times. A one-off could just be a misread letter. */
+function dependable(list) {
+  if (list.length < 2) return list;
+  const drawn = list.filter(g => (g.g.src === 'pad' || g.g.sure) && !(g.g.x > 1)).map(g => gridFor(g.g)), at = styles(list), n = [], ok = [];
+  list.forEach((g,i) => { const k = at[i]; n[k] = (n[k]||0)+1; if (drawn.some(d => gridGap(d,gridFor(g.g)) < (g.g.src === 'fix' ? 0.62 : 0.5))) ok[i] = true; });
+  const kept = list.filter((g,i) => ok[i] || n[at[i]] >= 4); if (kept.length) return kept;
+  const most = Math.max(...n); return list.filter((g,i) => n[at[i]] === most);
+}
+/* When there are too many samples, drop near-duplicates and keep the rare styles */
+function trim(list) {
+  while (list.length > MAX_VERSIONS) {
+    let i = list.findIndex(z => z.x > 1);
+    if (i < 0) {                          // at most four one-off samples wait to see whether they turn out to be a real style
+      const at = styles(list), n = []; at.forEach(k => { n[k] = (n[k]||0)+1; });
+      const lone = list.map((g,q) => q).filter(q => list[q].src === 'line' && n[at[q]] === 1); if (lone.length > 4) i = lone[0];
+    }
+    if (i < 0) {
+      let low = 1e9; const worth = g => g.src === 'line' ? 0 : 1;
+      for (let a=0; a<list.length; a++) for (let b=a+1; b<list.length; b++) {
+        const d = gridGap(gridFor(list[a]),gridFor(list[b]))+(worth(list[a])+worth(list[b]))*.25; if (d < low) { low = d; i = worth(list[b]) < worth(list[a]) ? b : a; }
+      }
+    }
+    list.splice(i,1);
+  }
+  return list;
 }
 
 /* Find the best reading of one row at each possible writing size. Letters can be missing and marks can be stray. */
@@ -956,7 +1120,7 @@ function readRows(strokes, rows, u, P = prepared()) {
     list.forEach((g,i) => {
       if (g.off) return;
       const real = list.filter(q => !q.stray), at = real.indexOf(g), a = real[at-1], b = real[at+1], before = a && !g.first ? a.key.slice(-1) : '', after = b && !b.first ? b.key[0] : '';
-      if (doubtful(P, g.key, g.s, before, after)) g.off = true;
+      if (doubtful(P, g.key, g.s, before, after) || g.key.length === 1 && imposter(g.key, g.s)) g.off = true;
     });
     // "st" with only an s in it: call it an s, and say the t is missing
     for (const g of list) if (g.off && !g.stray && g.key.length > 1 && g.key.length < 5) {
@@ -997,28 +1161,22 @@ function learnFrom(segs, rows, u, drill, src) {
       if (prev && prev.end !== g.j) prev = null;                          // a letter is missing in between
       const rel = mapStrokes(g.s,(x,y) => [x/xh, (y-(m*x+q))/xh]), b = bounds(rel), o = outline(rel);
       if (prev) {
-        const d = nearest(prev.o, o) ?? b.l-prev.b.r;
+        const d = spacing(prev.o, o).near ?? o.l-prev.o.r;
         if (g.first) { if (d > 0) data.words.push(+d.toFixed(3)); }
         else { data.gaps.push(+d.toFixed(3)); const pk = prev.key.slice(-1)+g.key[0], pr = data.pairs[pk] ||= []; for (let n=0; n<weight; n++) pr.push(+d.toFixed(3)); while (pr.length > 8) pr.shift(); }
       }
       if (g.key.length === 1 && b.h > .2 && !/[ij]/.test(g.key)) { 
         const to = src === 'fix' && data.drill[g.key] ? [data.drill, data.sizes] : [drill ? data.drill : data.sizes];
-        for (const t of to) { const z = t[g.key] ||= []; for (let n=0; n<weight; n++) z.push(+b.h.toFixed(3)); while (z.length > (weight > 1 ? 5 : 12)) z.shift(); }
+        for (const t of to) { const z = t[g.key] ||= []; for (let n=0; n<weight; n++) z.push(+upHeight(g.key,b).toFixed(3)); while (z.length > (weight > 1 ? 5 : 12)) z.shift(); }
       }
-      addSample(data.glyphs, g.key, {s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src});
+      addSample(data.glyphs, g.key, {s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src, ...(g.forced ? {sure:true} : {})});
       prev = {key:g.key, b, o, end:g.j+g.key.length}; kept++;
     }
   });
   for (const k of ['gaps','words','wobble']) data[k] = data[k].slice(-400);
   return kept;
 }
-function addSample(where, key, g) {
-  const list = where[key] ||= []; list.push(g);
-  if (list.length > MAX_VERSIONS) {              // drop a disliked one first, then the oldest from the biggest source
-    let i = list.findIndex(z => z.x > 1);
-    if (i < 0) { const lines = list.filter(z => z.src === 'line').length; i = list.findIndex(z => z.src === (lines > 5 ? 'line' : 'pad')); }
-    list.splice(Math.max(0,i),1);
-  }
+function addSample(where, key, g) { const list = where[key] ||= []; list.push(g); trim(list);
 }
 
 /* ---------- Step 2: drills ---------- */
@@ -1085,13 +1243,14 @@ function layRows() {
 $('lineCheck').onclick = () => {
   const got = readRows(pl.strokes, rows, pl.u);
   if (got.error) { say('lineStatus', got.error, true); return; }
-  if (extreme) { finishPage(got.segs); return; }
-  review = got.segs; pl.lock(true); $('writeBar').hidden = true; $('reviewBar').hidden = false; pl.draw();
+  if (extreme) { finishPage(got.segs, got.lost); return; }
+  review = got.segs; review.lost = got.lost; pl.lock(true); $('writeBar').hidden = true; $('reviewBar').hidden = false; pl.draw();
   say('lineStatus', (got.lost.length ? `Could not find ${got.lost.map(c => `“${c}”`).join(', ')}. ` : '')+'Is each piece labelled with the right letter? Tap any wrong one to leave it out.', got.lost.length > 0);
 };
-function finishPage(segs) {
+function finishPage(segs, lost=[]) {
   const kept = learnFrom(segs, rows, pl.u, isSizeDrill(), 'line'), total = segs.filter(g => !g.stray).length, n = listNow().length;
   if (!kept) { if (review) endReview(); say('lineStatus','Nothing there was clear enough to learn from. Clear it and try again.',true); return; }
+  noteMisses(segs, lost);
   data.lines++; data.prog[modeKey()] = (data.prog[modeKey()]||0)+1;
   const done = data.prog[modeKey()] % n === 0, ok = persist();
   if (review) endReview(); pl.clear();
@@ -1099,16 +1258,17 @@ function finishPage(segs) {
   if (done) { msg = extreme ? 'Extreme learn finished. Go to Type & export to see the difference.' : `That is the whole ${DRILLS[mode].name.toLowerCase()} set. Try another one.`; extreme = false; }
   layRows(); showFacts(); say('lineStatus', ok ? msg : SAVE_FAIL, !ok);
   if (extreme) $('linePadBox').scrollIntoView({block:'nearest'});
+  offerTraining();
 }
 pl.onTap = (x,y) => {
   let hit = null, bd = 16;
   for (const g of review) { const b = bounds(g.s), base = rows[g.row].base; if (y < base-2.5*pl.u || y > base+1.7*pl.u) continue; const d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd && !g.stray) { bd = d; hit = g; } }
-  if (hit) { hit.off = !hit.off; pl.draw(); }
+  if (hit) { hit.off = !hit.off; hit.forced = !hit.off; pl.draw(); }
 };
 function endReview() { review = null; pl.lock(false); $('writeBar').hidden = false; $('reviewBar').hidden = true; pl.draw(); }
 $('toLetters').onclick = () => showTab('letters');
 $('reviewBack').onclick = () => { endReview(); say('lineStatus',''); };
-$('reviewSave').onclick = () => finishPage(review);
+$('reviewSave').onclick = () => finishPage(review, review.lost);
 $('lineUndo').onclick = () => pl.undo();
 $('lineClear').onclick = () => { pl.clear(); say('lineStatus',''); layRows(); };
 const newPage = () => { if (review) endReview(); pl.clear(); say('lineStatus',''); layRows(); showFacts(); };
@@ -1145,7 +1305,79 @@ function showFacts() {
     b.onclick = () => { delete data.glyphs[k]; persist(); showFacts(); }; return b; });
   if (joins.length) { const l = document.createElement('span'); l.className = 'small muted'; l.textContent = 'Joined letters found (remove any that look wrong):'; joins.unshift(l); }
   $('joins').replaceChildren(...joins);
+  const weak = Object.keys(data.missed).filter(troubled).slice(0,8).map(c => { const b = document.createElement('button'); b.textContent = `Train ${c}`; b.onclick = () => openTrain(c); return b; });
+  if (weak.length) { const l = document.createElement('span'); l.className = 'small muted'; l.textContent = 'Letters it has trouble with:'; weak.unshift(l); }
+  $('weak').replaceChildren(...weak);
 }
+
+/* ---------- Training one letter it keeps missing ---------- */
+/* data.missed remembers how the last six tries at each letter went: 1 missed, 0 recognized */
+const troubled = c => { const l = data.missed[c] || [], bad = l.reduce((a,b) => a+b, 0); return bad >= 3 && bad >= l.length*.6 ? bad : 0; };
+function noteMisses(segs, lost) {
+  const tries = dict(), add = (c, v) => { if (/[a-z0-9]/i.test(c)) (tries[c] ||= []).push(v); };
+  for (const c of lost) add(c,1);
+  for (const g of segs) if (!g.stray && g.key.length === 1) add(g.key, g.off ? 1 : 0);
+  for (const c of Object.keys(tries)) data.missed[c] = [...(data.missed[c]||[]), ...tries[c].slice(0,3)].slice(-6);
+}
+function offerTraining() {
+  const c = Object.keys(data.missed).filter(troubled).sort((a,b) => troubled(b)-troubled(a))[0];
+  if (c) openTrain(c, true);
+}
+let train = null;
+const tp = new Pad($('trainPad'), (c, p) => {
+  if (!train) return; const {u, base} = p.g, n = normal(train.ch), t = Math.min(n.t, n.b-.35);
+  c.fillStyle = '#edf1ff'; c.fillRect(0, base+t*u, p.w, (n.b-t)*u); rule(c,0,p.w,base-u,'#a9b8dc',[4,6]); rule(c,0,p.w,base,'#e2687c');
+  setInk(c,'#1f2f8f'); for (const s of p.strokes) paintStroke(c, s, u*.085);
+  for (const id of ['trainUndo','trainClear']) $(id).disabled = !p.strokes.length;
+  if (!train.asking && !train.done) $('trainGo').disabled = !p.strokes.length;
+});
+tp.pen = () => tp.g.u*.085;
+function openTrain(ch, asking=false) {
+  train = {ch, list:[], streak:0, asking, done:false}; prepared(); showTrain(); if (!$('train').open) { $('train').showModal(); $('trainTitle').focus(); } if (!asking) sizeTrain();
+}
+function sizeTrain() { const w = $('trainBox').clientWidth, u = 62; tp.strokes = []; tp.g = {u, base:u*2.25}; tp.el.style.width = w+'px'; tp.el.style.height = u*3.35+'px'; tp.size(w, u*3.35); }
+function showTrain() {
+  const {ch, asking, done, list} = train;
+  $('trainTitle').textContent = asking ? `Having trouble with your “${ch}”` : `Train “${ch}”`;
+  $('trainText').textContent = asking ? `InkPad keeps missing your “${ch}”. Want to teach it? Write a few and it will tell you when it has got it.`
+    : done ? `InkPad knows your “${ch}” now, and will use it from here on.` : `Write one “${ch}” at a time, the way you write it in a sentence. Keep going until it recognizes it.`;
+  $('trainWork').hidden = asking; $('trainUndo').hidden = $('trainClear').hidden = asking || done; $('trainBox').hidden = done; $('trainStop').hidden = done;
+  $('trainStop').textContent = asking ? 'Not now' : 'Stop'; $('trainGo').textContent = asking ? `Train “${ch}”` : done ? 'Done' : 'Add it'; $('trainGo').disabled = !asking && !done;
+  $('trainDots').replaceChildren(...Array.from({length:Math.max(3,list.length+(done?0:1))}, (_,i) => {
+    const d = document.createElement('span'), g = list[i]; if (g) { d.className = g.ok ? 'yes' : 'no'; d.append(pieceView({s:g.view, w:bounds(g.view).w})); } return d;
+  }));
+}
+/* Does this look like the letter: like the others just written, and not more like a different one? */
+function recognize(ch, strokes, list) {
+  const grid = gridOf(strokes), mine = list.map(g => gridGap(g.grid, grid)), old = judge.glyphs[ch] ? shapeGap(judge,ch,grid) : null;
+  const own = Math.min(...mine, old ?? 9), kind = LOWER.includes(ch) ? LOWER : UPPER.includes(ch) ? UPPER : DIGITS; let rival = null, low = 9;
+  for (const c of kind) if (c !== ch && judge.glyphs[c]) { const d = shapeGap(judge,c,grid); if (d < low) { low = d; rival = c; } }
+  return {grid, own, rival, low, ok:own < .85 && own <= low*1.05};
+}
+$('trainGo').onclick = () => {
+  if (train.done) { $('train').close(); return; }
+  if (train.asking) { train.asking = false; showTrain(); sizeTrain(); say('trainStatus',''); return; }
+  const {ch, list} = train, {u, base} = tp.g, b = bounds(tp.strokes), s = pack(mapStrokes(tp.strokes,(x,y) => [(x-b.l)/u,(y-base)/u]));
+  if (Math.max(b.w,b.h) < u*.12 && !/[.,'"]/.test(ch)) { say('trainStatus','That was just a dot. Try again.',true); tp.clear(); return; }
+  const q = recognize(ch, s, list), k = 1/Math.max(tallness(bounds(s)),.3)*Math.min(1.8,tallness(normal(ch))), first = !list.length && !judge.glyphs[ch];
+  const v = bounds(s); list.push({s, grid:q.grid, ok:q.ok || first, view:mapStrokes(s,(x,y) => [x*k,(y-v.b)*k+Math.max(0,normal(ch).b)])});
+  train.streak = q.ok ? train.streak+1 : 0; tp.clear();
+  if (list.length >= 3 && train.streak >= 2 || list.length >= 8) { finishTrain(); return; }
+  showTrain();
+  say('trainStatus', first ? 'Good. Now another one, just like that.' : q.ok ? 'Recognized. One or two more to be sure.' : q.rival && q.low < q.own*.95 ? `That one looks more like “${q.rival}”. Write another.` : 'That one is quite different from the others. Write another, however comes naturally.', !q.ok && !first);
+};
+function finishTrain() {
+  const {ch, list} = train, near = (g, l) => l.some(q => q !== g && gridGap(q.grid,g.grid) < .9); let keep = list.filter(g => near(g,list)); if (keep.length < 2) keep = list;
+  keep.forEach(g => { g.ok = true; });
+  // earlier drawings that look nothing like how you write it now are set aside
+  if (keep.length > 1) for (const g of data.glyphs[ch]||[]) if (g.src === 'pad') { const q = gridOf(g.s); if (keep.every(k => gridGap(k.grid,q) > .85)) g.x = 2; }
+  for (const g of keep.slice(-5)) addSample(data.glyphs, ch, {s:g.s, src:'pad'});
+  delete data.missed[ch]; const ok = persist(); train.done = true; showTrain(); say('trainStatus', ok ? '' : SAVE_FAIL, !ok);
+  if (!$('letters').hidden) showLetters(); else if (!$('practice').hidden) showFacts(); else render();
+}
+$('trainStop').onclick = () => { if (train.asking) { data.missed[train.ch] = [0,0,0,0,0,0]; persist(); if (!$('practice').hidden) showFacts(); } $('train').close(); };
+$('trainUndo').onclick = () => tp.undo(); $('trainClear').onclick = () => tp.clear();
+$('trainThis').onclick = () => openTrain(CHARS[at]);
 
 /* ---------- Step 3: type and export ---------- */
 const SLIDERS = {
@@ -1243,19 +1475,27 @@ const fp = new Pad($('fixPad'), (c, p) => {
 fp.pen = () => fp.g.u*.1;
 function openFix(word, items) {
   fixing = {word, items}; fixStep(null); $('fixTitle').textContent = `Rewrite “${word}”`; $('fixForget').hidden = !data.whole[word]; say('fixStatus','');
-  showBuilt(); $('fix').showModal(); fp.strokes = [];
+  showBuilt(); $('fix').showModal(); $('fixTitle').focus(); fp.strokes = [];
   const w = $('fixBox').clientWidth, u = clamp(w/(word.length*1.5+1), 13, 46); fp.g = {u, base:u*3}; fp.el.style.width = w+'px'; fp.el.style.height = u*4.6+'px'; fp.size(w, u*4.6);
+}
+function pieceView(g) {                 // a small picture of the piece itself, since a label can't show what is wrong with it
+  const c = document.createElement('canvas'), k = 15, w = Math.min(150, Math.max(22, g.w*k+10)), h = 52; c.width = w*2; c.height = h*2; c.style.cssText = `width:${w}px;height:${h}px;margin:auto`;
+  const x = c.getContext('2d'); x.scale(2,2); setInk(x,'#1f2f8f'); const z = Math.min(k, (w-8)/Math.max(g.w,.1));
+  for (const s of mapStrokes(g.s,(a,b) => [w/2+(a-g.w/2)*z, 35+b*z])) paintStroke(x, s, 1.6); return c;
 }
 /* The learned pieces this word is made of right now, so a bad one can be thrown away */
 function showBuilt() {
   const seen = new Set(), list = fixing.items.filter(g => g.ref && !seen.has(g.ref) && seen.add(g.ref));
   $('built').hidden = !list.length; if (!list.length) return;
-  $('built').replaceChildren('Built from', ...list.map(g => {
-    const b = document.createElement('button'); b.textContent = `${g.key} ×`; b.title = `Forget this “${g.key}”`;
+  $('built').replaceChildren('Built from:', ...list.map(g => {
+    const b = document.createElement('button'); b.append(pieceView(g), `${g.key} ×`); b.title = b.ariaLabel = `Forget this “${g.key}”`;
     b.onclick = () => {
+      const spot = data.whole[g.key]?.includes(g.ref) ? data.whole : data.glyphs;
       for (const where of [data.glyphs, data.whole]) if (where[g.key]) { where[g.key] = where[g.key].filter(q => q !== g.ref); if (!where[g.key].length) delete where[g.key]; }
-      persist(); render(); const w = lastWords.find(w => coreOf(w.text) === fixing.word); if (w) { fixing.items = w.items; showBuilt(); } else $('fix').close();
-      say('fixStatus', `Forgot that “${g.key}”.`);
+      const again = () => { persist(); render(); const w = lastWords.find(w => coreOf(w.text) === fixing.word); if (w) { fixing.items = w.items; showBuilt(); } };
+      again(); say('fixStatus', `Threw away that “${g.key}”. `);
+      const undo = document.createElement('button'); undo.type = 'button'; undo.className = 'link'; undo.textContent = 'Put it back';
+      undo.onclick = () => { (spot[g.key] ||= []).push(g.ref); again(); say('fixStatus',''); }; $('fixStatus').append(undo);
     };
     return b;
   }));
@@ -1267,7 +1507,7 @@ function fixStep(segs) {
 }
 fp.onTap = x => {
   let hit = null, bd = 18; for (const g of fixing.segs) { const b = bounds(g.s), d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd && !g.stray) { bd = d; hit = g; } }
-  if (hit) { hit.off = !hit.off; fp.draw(); }
+  if (hit) { hit.off = !hit.off; hit.forced = !hit.off; fp.draw(); }
 };
 $('fixUndo').onclick = () => { if (fixing.segs) { fixStep(null); fp.draw(); say('fixStatus',''); } else fp.undo(); };
 $('fixClear').onclick = () => { fp.clear(); say('fixStatus',''); }; $('fixCancel').onclick = () => $('fix').close();
@@ -1284,10 +1524,12 @@ $('fixSave').onclick = () => {
   }
   for (const g of new Set(items.map(g => g.ref))) if (g) g.x = (g.x||0)+1;   // the versions you rejected get used less
   const segs = fixing.segs, n = segs ? learnFrom(segs, one, u, false, 'fix') : 0;
+  if (segs) noteMisses(segs, fixing.lost||[]);
   const mine = {s:pack(mapStrokes(strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix', sure:true};
   if (word.length > 1) data.whole[word] = [...(data.whole[word]||[]).slice(-3), mine]; else if (!n) addSample(data.glyphs, word, mine);
   const ok = persist(), got = n ? [...new Set(segs.filter(g => !g.off).map(g => g.key))].join(', ') : ''; $('fix').close(); render();
   say('composeStatus', ok ? (got ? `Learned “${word}” and these pieces of it: ${got}. Your other words use them too.` : `Learned “${word}” as a whole word.`) : SAVE_FAIL, !ok);
+  offerTraining();
 };
 $('text').oninput = queue; $('paper').onchange = () => { keepDraft(); render(); }; $('ink').oninput = () => { markInk(); queue(); };
 $('shuffle').onclick = () => { seed = Math.random()*1e9|0; render(); };
@@ -1301,6 +1543,7 @@ $('copy').onclick = async () => {
 };
 
 /* ---------- Tabs, backup ---------- */
+$('privacyBtn').onclick = () => { $('privacy').showModal(); $('privacyTitle').focus(); }; $('privacyOk').onclick = () => $('privacy').close();
 function showTab(t) {
   for (const id of ['letters','practice','compose']) $(id).hidden = id !== t;
   document.querySelectorAll('.steps button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
