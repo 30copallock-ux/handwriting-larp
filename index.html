@@ -116,6 +116,8 @@ dialog>p{color:var(--muted);margin:5px 0 14px}
 input[type=email],input[type=password]{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px}
 .check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.built{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;color:var(--muted)}
+.built button{padding:3px 9px;min-height:34px;font-size:15px}
 .link{border:0;background:none;padding:0;min-height:0;color:var(--ink);text-decoration:underline;font-weight:400}
 
 @media(max-width:820px){
@@ -246,7 +248,8 @@ input[type=email],input[type=password]{width:100%;border:1px solid var(--line);b
 
 <dialog id="fix" aria-labelledby="fixTitle">
   <h2 id="fixTitle"></h2>
-  <p>Write it how it should look. InkPad uses your version of this word from now on, and learns the letters in it.</p>
+  <p>Write it how it should look. InkPad uses your version of this word from now on, and learns the letters in it. If one piece is wrong, press × to throw it away.</p>
+  <div class="built" id="built"></div>
   <div class="pad" id="fixBox"><canvas id="fixPad" aria-label="Rewrite area"></canvas></div>
   <div class="status" id="fixStatus" role="status"></div>
   <div class="bar"><button id="fixUndo">Undo</button><button id="fixClear">Clear</button><span class="spacer"></span>
@@ -298,7 +301,7 @@ function validData(d) {
   const out = blank(), nums = a => Array.isArray(a) ? a.filter(n => Number.isFinite(n) && Math.abs(n) < 50) : [];
   const samples = list => !Array.isArray(list) ? [] : list.filter(g => g && Array.isArray(g.s) && g.s.length &&
       g.s.every(s => Array.isArray(s) && s.length >= 3 && s.length%3 === 0 && s.every(Number.isFinite)))
-      .map(g => ({s:g.s, src:['line','fix'].includes(g.src) ? g.src : 'pad', ...(g.x ? {x:+g.x||0} : {})}));
+      .map(g => ({s:g.s, src:['line','fix'].includes(g.src) ? g.src : 'pad', ...(g.x ? {x:+g.x||0} : {}), ...(g.sure ? {sure:true} : {})}));
   const old = d.v === 2;
   for (const [k, list] of Object.entries(d.glyphs)) {
     if (old && k.length > 1) continue;            // the first version could learn joined letters at the wrong size
@@ -369,35 +372,43 @@ const pack = strokes => strokes.map(s => {        // drop near-duplicate points,
   return o;
 });
 
-/* Paint one stroke with a pen that swells and thins. "from" continues a stroke that is still being drawn. */
+/* Paint one stroke with a pen that swells and thins. The curve passes smoothly through every point you drew.
+   "from" continues a stroke that is still being drawn. */
 function paintStroke(c, s, pen, from=1) {
   const n = s.length/3, w = i => pen*(.68 + .64*s[i*3+2]);
   if (n === 1 || (n === 2 && Math.hypot(s[3]-s[0], s[4]-s[1]) < pen*.2)) {
     c.beginPath(); c.arc(s[0], s[1], pen*.68, 0, 7); c.fill(); return;
   }
-  if (n === 2) { c.lineWidth = w(0); c.beginPath(); c.moveTo(s[0],s[1]); c.lineTo(s[3],s[4]); c.stroke(); return; }
-  let px = s[0], py = s[1], pw = w(from-1);
-  if (from > 1) { px = (s[from*3-3]+s[from*3])/2; py = (s[from*3-2]+s[from*3+1])/2; }
-  let cur = pw; const near = pen*.045;
-  c.lineWidth = cur; c.beginPath(); c.moveTo(px,py);
+  const near = pen*.045; let cur = w(from-1);
+  c.lineWidth = cur; c.beginPath(); c.moveTo(s[from*3-3], s[from*3-2]);
   const width = (v, x, y) => { if (Math.abs(v-cur) > near) { c.stroke(); cur = v; c.lineWidth = v; c.beginPath(); c.moveTo(x,y); } };
   for (let i=from; i<n; i++) {
-    const x = s[i*3], y = s[i*3+1], last = i === n-1;
-    const mx = last ? x : (x+s[i*3+3])/2, my = last ? y : (y+s[i*3+4])/2, nw = w(i);
-    const steps = Math.min(8, Math.ceil(Math.abs(nw-pw)/(near*1.5)));
-    if (steps < 2) { width((pw+nw)/2, px, py); c.quadraticCurveTo(x, y, mx, my); }
-    else { let ax = px, ay = py;
-      for (let k=1; k<=steps; k++) {
-        const a = (k-1)/steps, u = k/steps, v = 1-u, bx = v*v*px+2*v*u*x+u*u*mx, by = v*v*py+2*v*u*y+u*u*my;
-        width(pw+(nw-pw)*(a+u)/2, ax, ay);
-        // control point of this slice of the curve
-        c.quadraticCurveTo((1-a)*(1-u)*px+((1-a)*u+a*(1-u))*x+a*u*mx, (1-a)*(1-u)*py+((1-a)*u+a*(1-u))*y+a*u*my, bx, by);
-        ax = bx; ay = by;
-      }
+    const a = Math.max(0,i-2)*3, b = (i-1)*3, d = i*3, e = Math.min(n-1,i+1)*3;
+    const x1 = s[b], y1 = s[b+1], x2 = s[d], y2 = s[d+1];
+    const l1 = Math.hypot(x1-s[a],y1-s[a+1]), l2 = Math.hypot(x2-x1,y2-y1), l3 = Math.hypot(s[e]-x2,s[e+1]-y2);
+    if (l2 < 1e-6) continue;
+    const r1 = Math.sqrt(l1), r2 = Math.sqrt(l2), r3 = Math.sqrt(l3);
+    let ax = x1, ay = y1, bx = x2, by = y2;                 // centripetal Catmull-Rom, as a bezier
+    if (l1 > 1e-6) { const q = 3*r1*(r1+r2), m = 2*l1+3*r1*r2+l2; ax = (l1*x2-l2*s[a]+m*x1)/q; ay = (l1*y2-l2*s[a+1]+m*y1)/q; }
+    if (l3 > 1e-6) { const q = 3*r3*(r3+r2), m = 2*l3+3*r3*r2+l2; bx = (l3*x1-l2*s[e]+m*x2)/q; by = (l3*y1-l2*s[e+1]+m*y2)/q; }
+    const w1 = w(i-1), w2 = w(i), steps = Math.min(8, Math.ceil(Math.abs(w2-w1)/(near*1.5)));
+    if (steps < 2) { width((w1+w2)/2, x1, y1); c.bezierCurveTo(ax,ay,bx,by,x2,y2); continue; }
+    const at = (p0,p1,p2,p3,u,v,t) => { const m = (g,h,q) => g+(h-g)*q; const a1 = m(p0,p1,u), a2 = m(p1,p2,u), a3 = m(p2,p3,u); return m(m(a1,a2,v),m(a2,a3,v),t); };
+    for (let k=1; k<=steps; k++) {
+      const u = (k-1)/steps, v = k/steps, X = (f,g,h) => at(x1,ax,bx,x2,f,g,h), Y = (f,g,h) => at(y1,ay,by,y2,f,g,h);
+      width(w1+(w2-w1)*(u+v)/2, X(u,u,u), Y(u,u,u));
+      c.bezierCurveTo(X(u,u,v),Y(u,u,v),X(u,v,v),Y(u,v,v),X(v,v,v),Y(v,v,v));
     }
-    px = mx; py = my; pw = nw;
   }
   c.stroke();
+}
+/* Take the shake out of points that are packed closely together. Spread-out points are left alone. */
+function steady(s) {
+  for (let pass=0; pass<2; pass++) {
+    const o = s.slice();
+    for (let i=3; i<s.length-3; i+=3) if (Math.hypot(o[i]-o[i-3],o[i+1]-o[i-2]) < 5 && Math.hypot(o[i+3]-o[i],o[i+4]-o[i+1]) < 5)
+      for (let q=0; q<3; q++) s[i+q] = o[i+q]*.5+(o[i-3+q]+o[i+3+q])*.25;
+  }
 }
 function setInk(c, color) { c.strokeStyle = c.fillStyle = color; c.lineCap = c.lineJoin = 'round'; }
 
@@ -442,6 +453,7 @@ function typical(ch) {
 }
 const tallness = e => Math.max(.05, e.b-e.t);
 const sitsOnLine = ch => normal(ch).b === 0 && !DESC.has(ch) && ch !== 'Q';
+const settles = (ch, foot) => sitsOnLine(ch) && !(ch === 'f' && foot > .35);     // some people loop an f below the line
 const hangs = ch => !!VERT[ch] && !/[ijt]/.test(ch) && normal(ch).b !== 0;
 const groupOf = ch => XLET.has(ch) ? 'x' : DESC.has(ch) ? 'd' : TALL.has(ch) ? 't' : UPPER.includes(ch) ? 'U' : DIGITS.includes(ch) ? '0' : ch;
 
@@ -467,43 +479,101 @@ function heights() {
   return out;
 }
 
+/* Split the dot off an i or j */
+function splitDot(strokes) {
+  if (strokes.length < 2) return null;
+  let k = -1, top = 1e9; strokes.forEach((s,i) => { const b = bounds([s]); if (b.b < top) { top = b.b; k = i; } });
+  const dot = strokes[k], body = strokes.filter((_,i) => i !== k), d = bounds([dot]), b = bounds(body);
+  return d.b < b.t+b.h*.25 && Math.max(d.h,d.w) < Math.max(b.h*.6,.25) ? {dot, body} : null;
+}
+const move = (s, x, y, k=1) => { const b = bounds([s]), cx = (b.l+b.r)/2, cy = (b.t+b.b)/2; return mapStrokes([s],(a,c) => [x+(a-cx)*k, y+(c-cy)*k])[0]; };
+
 /* Turn raw samples into glyphs ready to set, all brought to a consistent size */
+const readings = new WeakMap();         // how each corrected word was read, worked out once
 function prepared() {
   if (cache) return cache;
   const H = heights(), out = dict(), ext = dict();
   const lift = clamp(median([...'bdhkl'].map(c => H[c]))/1.9, .65, 1.5);      // quote marks line up with your own tall letters
   const finish = (s, g) => { const b = bounds(s); s = mapStrokes(s,(x,y) => [x-b.l,y]); return {s, w:b.w, o:outline(s), g}; };
+  const measure = ch => { const bs = out[ch].map(g => bounds(g.s)); ext[ch] = {t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), w:median(bs.map(b=>b.w))}; };
   for (const ch of CHARS) {
     const list = data.glyphs[ch]; if (!list) continue;
     out[ch] = list.map(g => {
+      if (ch === 'i' || ch === 'j') {                        // size the stem on its own, then put the dot a sensible distance above it
+        const p = splitDot(g.s), body = p ? p.body : g.s, b = bounds(body), tall = ch === 'i' ? 1 : 1.75;
+        const k = tall/Math.max(b.h,.12)*(g.src === 'pad' ? 1 : clamp(Math.pow(b.h/tall,.15),.9,1.1)), z = clamp(k,.4,4), low = ch === 'i' ? 0 : .75;
+        const fixed = mapStrokes(body,(x,y) => [x*Math.min(z,2.2),(y-b.b)*z+low]);
+        if (!p) return finish(fixed, g);
+        const f = bounds(fixed), d = bounds([p.dot]), y = f.t-clamp((b.t-(d.t+d.b)/2)*Math.min(z,1.2),.32,.62), x = clamp((d.l+d.r)/2*Math.min(z,1.2), f.l-.15, f.r+.3);
+        return finish([...fixed, move(p.dot, x, y, Math.min(1, .16/Math.max(d.w,d.h,.01)))], g);
+      }
       const b = bounds(g.s), big = H[ch] > .45;
       const k = big && b.h > .05 ? H[ch]/b.h*clamp(Math.pow(b.h/H[ch], .1), .95, 1.05) : g.src === 'pad' ? clamp(1/H.unit, .7, 1.6) : 1;
       if (hangs(ch)) {                                       // apostrophes, dashes: resize in place, near their usual height
         const z = clamp(k,.6,1.7), n = typical(ch), mid = (n.t+n.b)/2*(n.t < -1.2 ? lift : 1), c = (b.t+b.b)/2, to = mid+clamp(c-mid,-.3,.3);
         return finish(mapStrokes(g.s,(x,y) => [x*z,(y-c)*z+to]), g);
       }
-      const drop = sitsOnLine(ch) ? b.b*.85 : 0;             // settle floating letters onto the line
+      const drop = settles(ch,b.b) ? b.b*.85 : 0;            // settle floating letters onto the line
       return finish(mapStrokes(g.s,(x,y) => [x*k,(y-drop)*k]), g);
     });
-    const bs = out[ch].map(g => bounds(g.s)); ext[ch] = {t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), w:median(bs.map(b=>b.w))};
+    measure(ch);
   }
   const extent = ch => ext[ch] || (n => ({t:n.t, b:n.b, w:n.w}))(typical(ch));
-  // joined letters and whole words are sized from the letters inside them
-  const fit = (key, g, strict) => {
-    let t = 9, b = -9, w = -.25; for (const ch of key) { const e = extent(ch); t = Math.min(t,e.t); b = Math.max(b,e.b); w += e.w+.25; }
-    const q = bounds(g.s), k = (b-t)/Math.max(q.h,.1), ratio = q.w*k/w;
-    if (strict && (ratio < .5 || ratio > 1.4)) return null;  // the wrong strokes got attached to this one
+  // letters picked up from sentences must look more like themselves than like another letter you drew
+  const sure = {glyphs:dict(), extent}; for (const ch of Object.keys(out)) { const l = out[ch].filter(g => g.g.src !== 'line'); if (l.length) sure.glyphs[ch] = l; }
+  for (const ch of Object.keys(out)) if (sure.glyphs[ch]) { const l = out[ch].filter(g => g.g.src !== 'line' || !doubtful(sure, ch, g.s)); if (l.length < out[ch].length) { out[ch] = l; measure(ch); } }
+  const P = {glyphs:out, extent};
+  // joined letters are sized from the letters inside them
+  const fit = (key, g) => {
+    let t = 9, b = -9, w = -.25; const dotted = /[ij]/.test(key);
+    for (const ch of key) { const e = extent(ch); t = Math.min(t, /[ij]/.test(ch) ? -1 : e.t); b = Math.max(b,e.b); w += e.w+.25; }
+    const all = bounds(g.s), dots = dotted ? g.s.filter(s => { const q = bounds([s]); return Math.max(q.w,q.h) < .4 && q.b < all.b-(all.h*.45); }) : [];
+    const body = g.s.filter(s => !dots.includes(s)), q = bounds(body), k = (b-t)/Math.max(q.h,.1), ratio = q.w*k/w;
+    if (ratio < .5 || ratio > 1.4) return null;              // the wrong strokes got attached to this one
     const flat = [...key].every(sitsOnLine) ? q.b*.85 : 0;
-    return finish(mapStrokes(g.s,(x,y) => [x*k,(y-flat)*k]), g);
+    return finish([...mapStrokes(body,(x,y) => [x*k,(y-flat)*k]), ...dots.map(s => { const d = bounds([s]); return move(s, (d.l+d.r)/2*k, clamp(((d.t+d.b)/2-flat)*k, -1.9, -1.4), Math.min(k,1)); })], g);
   };
-  for (const key of Object.keys(data.glyphs)) if (key.length > 1) { const ok = data.glyphs[key].map(g => fit(key,g,true)).filter(Boolean); if (ok.length) out[key] = ok; }
+  for (const key of Object.keys(data.glyphs)) if (key.length > 1) {
+    const known = [...key].every(c => out[c]);
+    let ok = data.glyphs[key].filter(g => !(known && g.x)).map(g => fit(key,g)).filter(g => g && !doubtful(P,key,g.s));
+    // trust a join once you have written it the same way twice, or confirmed it yourself in a correction
+    if (known) { const gs = ok.map(g => gridOf(g.s)); ok = ok.filter((g,i) => g.g.src === 'fix' || gs.some((q,n) => n !== i && gridGap(q,gs[i]) < .95)); }
+    if (ok.length) out[key] = ok;
+  }
   const whole = dict();
-  for (const key of Object.keys(data.whole)) whole[key] = data.whole[key].map(g => fit(key,g,false));
+  for (const key of Object.keys(data.whole)) { const ok = data.whole[key].map(g => wholeWord(key,g,P,H,finish)).filter(Boolean); if (ok.length) whole[key] = ok; }
   const joins = Object.keys(out).filter(k => k.length > 1).sort((a,b) => b.length-a.length);
-  const gap = data.gaps.length >= 4 ? clamp(median(data.gaps), -.1, 1.1) : shared?.g ?? .3;
-  const word = data.words.length >= 2 ? clamp(median(data.words), .45, 2.6) : shared?.w ?? 1.05;
-  const wobble = data.wobble.length >= 6 ? clamp(median(data.wobble.map(Math.abs))*1.2, .015, .14) : .05;
-  return cache = {glyphs:out, whole, joins, gap, word, wobble, extent};
+  // very wide practice spacing is pulled part of the way back, so words hold together
+  const gap = data.gaps.length >= 4 ? clamp(.3+(median(data.gaps)-.3)*.7, -.05, .6) : shared?.g ?? .3;
+  const word = data.words.length >= 2 ? clamp(1.05*Math.pow(median(data.words)/1.05, .6), .6, 1.6) : shared?.w ?? 1.05;
+  const wobble = data.wobble.length >= 6 ? clamp(median(data.wobble.map(Math.abs))*1.2, .015, .1) : .05;
+  return cache = Object.assign(P, {whole, joins, gap, word, wobble});
+}
+/* A word you corrected: keep your strokes, but sit it on the line at the same size as everything around it */
+function wholeWord(key, g, P, H, finish) {
+  let R = readings.get(g);
+  if (!R) { R = readRows(g.s, [{text:key, base:0}], 1, P); readings.set(g, R); }
+  if (R.error || !R.segs.length) return g.sure ? simpleFit(key,g,P,finish) : null;
+  const segs = R.segs.filter(q => !q.stray);
+  if (!g.sure && (R.lost.length || segs.some(q => q.off && q.key.length > 1 && q.key.length < 5) || segs.filter(q => q.off).length > segs.length*.4)) return null;   // part of the word is missing
+  const votes = segs.flatMap(q => {
+    if (q.key.length > 1 || /[ij]/.test(q.key)) return []; const h = tallness(P.extent(q.key)); return h < .6 ? [] : [bounds(q.s).h/h];
+  });
+  if (!votes.length) return simpleFit(key,g,P,finish);
+  const xh = median(votes), feet = segs.filter(q => [...q.key].every(c => sitsOnLine(c) && c !== 'f')).map(q => bounds(q.s).b), base = feet.length ? median(feet) : segs[0].base;
+  return finish(segs.flatMap(q => {
+    const s = mapStrokes(q.s,(x,y) => [x/xh,(y-base)/xh]);
+    if (q.key.length > 1) return s;
+    const p = /[ij]/.test(q.key) ? splitDot(s) : null, body = p ? p.body : s, b = bounds(body), cx = (b.l+b.r)/2;
+    const tall = q.key === 'i' ? 1 : q.key === 'j' ? 1.75 : tallness(P.extent(q.key)), k = tall < .45 ? 1 : clamp(Math.pow(tall/Math.max(b.h,.1),.6),.6,1.9);
+    const foot = settles(q.key,b.b) ? b.b*.3 : b.b, done = mapStrokes(body,(x,y) => [cx+(x-cx)*Math.min(k,1.4),(y-b.b)*k+foot]);
+    if (!p) return done;
+    const f = bounds(done), d = bounds([p.dot]); return [...done, move(p.dot, clamp((d.l+d.r)/2,f.l-.15,f.r+.3), f.t-clamp(b.t-(d.t+d.b)/2,.32,.7), Math.min(1,.16/Math.max(d.w,d.h,.01)))];
+  }), g);
+}
+function simpleFit(key, g, P, finish) {
+  let t = 9, b = -9; for (const ch of key) { const e = P.extent(ch); t = Math.min(t,e.t); b = Math.max(b,e.b); }
+  const q = bounds(g.s), k = (b-t)/Math.max(q.h,.1); return finish(mapStrokes(g.s,(x,y) => [x*k,(y-q.b)*k+b]), g);
 }
 
 /* ---------- Setting type in your handwriting ---------- */
@@ -554,7 +624,7 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
       if (prev) {
         let want = P.gap;
         const pk = prev.key.slice(-1)+key[0], pr = data.pairs[pk] || (shared?.p[pk] !== undefined && [shared.p[pk]]);
-        if (pr) want = want*.4 + clamp(median(pr),-.3,1.3)*.6;
+        if (pr) want = want*.4 + clamp(median(pr),-.25,.75)*.6;
         want += opt.spacing + (rand()-.5)*.09*opt.loose;
         const n = prev.o && g.o ? nearest(prev.o, g.o) : null;
         const flush = prev.w + want;
@@ -569,7 +639,7 @@ function compose(text, maxW, opt) {     // widths in letter units; returns place
     let line = {items:[], w:0, words:[]}, pending = 0;
     for (const tok of para.split(/( +)/)) {
       if (!tok) continue;
-      if (tok[0] === ' ') { pending = tok.length*(P.word+opt.spacing*1.5)*(1+(rand()-.5)*.22*opt.loose); continue; }
+      if (tok[0] === ' ') { pending = tok.length*Math.max(.3, P.word+opt.spacing*1.5+(opt.word||0))*(1+(rand()-.5)*.22*opt.loose); continue; }
       let chunks = [setWord(tok)];
       if (chunks[0].w > maxW) {         // a single word wider than the page: break it
         chunks = []; let part = '';
@@ -616,14 +686,15 @@ class Pad {
       if (this.locked) return;
       if (e.pointerType === 'touch') {             // two fingers scroll the page instead of drawing
         this.touches.set(e.pointerId, e.clientY);
-        if (this.touches.size === 2 && !(Date.now()-(this.penT||0) < 1500)) {
+        const s = this.strokes[this.strokes.length-1], started = this.id !== null && s ? bounds([s]) : null;
+        if (this.touches.size === 2 && !(Date.now()-(this.penT||0) < 1500) && (!started || (Date.now()-this.downT < 300 && Math.max(started.w,started.h) < 14))) {   // both fingers down together, not a palm while writing
           if (this.id !== null) { this.strokes.pop(); this.id = null; }
           this.pan = true; this.draw();
         }
         if (this.pan) { e.preventDefault(); return; }
       }
       if (this.id !== null || e.button > 0 || (penSeen && e.pointerType === 'touch')) return;   // ignore a resting palm
-      e.preventDefault(); this.id = e.pointerId;
+      e.preventDefault(); this.id = e.pointerId; this.downT = Date.now();
       try { canvas.setPointerCapture(e.pointerId); } catch {}
       const [x,y] = this.at(e); this.t = e.timeStamp; this.p = e.pointerType === 'pen' ? e.pressure : .5;
       this.strokes.push([x,y,this.p]); this.draw(); this.done = 1;
@@ -645,7 +716,11 @@ class Pad {
     });
     const end = e => {
       this.touches.delete(e.pointerId); if (!this.touches.size) this.pan = false;
-      if (e.pointerId === this.id) { this.id = null; this.draw(); }
+      if (e.pointerId !== this.id) return;
+      const s = this.strokes[this.strokes.length-1]; this.id = null;
+      if (e.type === 'pointerup' && s) { const [x,y] = this.at(e), n = s.length; if (Math.hypot(x-s[n-3],y-s[n-2]) > .8) s.push(x,y,this.p); }   // quick strokes can end between move events
+      if (s) steady(s);
+      this.draw();
     };
     for (const t of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(t, end);
   }
@@ -653,7 +728,7 @@ class Pad {
   size(w, h) { const d = Math.max(1, window.devicePixelRatio||1); this.w = w; this.h = h; this.el.width = Math.round(w*d); this.el.height = Math.round(h*d); this.d = d; this.draw(); }
   draw() { if (!this.w) return; const c = this.c; c.setTransform(this.d,0,0,this.d,0,0); c.clearRect(0,0,this.w,this.h); this.onDraw(c, this); }
   // while the pen is down only the new bit is painted, which keeps a full page of writing smooth
-  extend(s) { const n = s.length/3, c = this.c; if (n < 3) return; setInk(c,'#1f2f8f'); paintStroke(c, s, this.pen(), Math.max(1, this.done)); this.done = n-1; }
+  extend(s) { const n = s.length/3, c = this.c; if (n < 3) return; setInk(c,'#1f2f8f'); paintStroke(c, s, this.pen(), Math.max(1, this.done)); this.done = Math.max(1, n-2); }
   lock(v) { this.locked = v; this.el.style.touchAction = v ? 'pan-y' : 'none'; }
   undo() { this.strokes.pop(); this.draw(); }
   clear() { this.strokes = []; this.draw(); }
@@ -762,10 +837,41 @@ function gridOf(strokes) {
   return g.map(v => v/sum);
 }
 const gridGap = (a, b) => { let d = 0; for (let i=0; i<49; i++) d += Math.abs(a[i]-b[i]); return d; };
-/* Find the best reading of one row at each possible writing size */
-function matchRow(strokes, text, base, u, scales) {
+/* What each letter looks like in this handwriting, for comparing against */
+function looks(P, ch) {
+  const all = P.look ||= dict(); if (all[ch]) return all[ch];
+  const list = P.glyphs[ch];
+  if (list) {
+    const bs = list.map(g => bounds(g.s)), grids = list.map(g => gridOf(g.s));
+    let mid = 0, low = 1e9; if (list.length > 2) grids.forEach((a,i) => { const d = grids.reduce((q,b) => q+gridGap(a,b), 0); if (d < low) { low = d; mid = i; } });
+    return all[ch] = {w:median(bs.map(b=>b.w)), t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), grids, pic:list[mid].s, strokes:Math.round(median(list.map(g => g.s.length)))};
+  }
+  const g = shared?.s[ch]; return all[ch] = {...typical(ch), grids:g && [g], faint:true};
+}
+/* The shape a run of letters should make, built from your own letters. Null if some are unknown. */
+function runShape(P, key) {
+  const all = P.runs ||= dict(); if (all[key] !== undefined) return all[key];
+  let x = 0; const out = [];
+  for (const ch of key) { const L = looks(P,ch); if (!L.pic) return all[key] = null; for (const s of mapStrokes(L.pic,(a,b) => [a+x,b])) out.push(s); x += L.w+.28; }
+  return all[key] = gridOf(out);
+}
+const shapeGap = (P, key, grid) => key.length === 1 ? (looks(P,key).grids ? Math.min(...looks(P,key).grids.map(g => gridGap(g,grid))) : null) : (g => g && gridGap(g,grid))(runShape(P,key));
+/* Would these strokes make more sense as something else? Catches "st" with no t in it, or "yo" that is really "you". */
+function doubtful(P, key, strokes, before='', after='') {
+  const grid = gridOf(strokes), own = shapeGap(P,key,grid); if (own === null) return false;
+  const beats = (k, by) => { if (!k || k === key) return false; const d = shapeGap(P,k,grid); return d !== null && d < own*by; };
+  if (key.length > 1) {
+    if (own > 1.3) return true;
+    if ([...key].some(c => beats(c,1)) || beats(key.slice(1),.95) || beats(key.slice(0,-1),.95)) return true;
+  }
+  if (after && beats(key+after,.85) || before && beats(before+key,.85)) return true;
+  return key.length === 1 && own > .55 && Object.keys(P.glyphs).some(c => c.length === 1 && c.toLowerCase() !== key.toLowerCase() && beats(c,.62));
+}
+
+/* Find the best reading of one row at each possible writing size. Letters can be missing and marks can be stray. */
+function matchRow(strokes, text, base, u, scales, P) {
   const chars = [...text].filter(c => c !== ' '), starts = new Set(); let n = 0;
-  for (const w of text.split(' ')) { starts.add(n); n += w.length; }
+  for (const w of text.split(' ')) { starts.add(n); n += [...w].length; }
   // group late dots and crossbars with the letter they belong to
   const groups = [];
   for (const s of strokes) {
@@ -777,70 +883,93 @@ function matchRow(strokes, text, base, u, scales) {
     } else groups.push({s:[s], b});
   }
   const G = groups.length, N = chars.length;
-  if (G < starts.size) return null;
+  if (!G) return null;
   // people drift off the printed line, so use the line the letters actually sit on
   const feet = groups.filter(g => g.b.h > .3*u).map(g => g.b.b);
   if (feet.length > 2) base = clamp(median(feet), base-.7*u, base+.5*u);
   const gaps = []; for (let i=1; i<G; i++) gaps.push(groups[i].b.l - Math.max(...groups.slice(Math.max(0,i-3),i).map(g => g.b.r)));
-  const sorted = [...gaps].sort((a,b) => b-a), W = starts.size-1;
+  const sorted = [...gaps].sort((a,b) => b-a), W = Math.min(starts.size-1, gaps.length);
   const cut = W ? (sorted[W-1]+(sorted[W] ?? 0))/2 : 1e9;
-  const P = prepared().glyphs, look = dict();
-  for (const ch of new Set(chars)) {
-    const list = P[ch];
-    if (list) { const bs = list.map(g => bounds(g.s)); look[ch] = {w:median(bs.map(b=>b.w)), t:median(bs.map(b=>b.t)), b:median(bs.map(b=>b.b)), grids:list.map(g => gridOf(g.s))}; }
-    else { const g = shared?.s[ch]; look[ch] = {...typical(ch), grids:g && [g], faint:true}; }
-  }
-  // a joined piece much wider than its letters has swallowed a neighbour ("yo" that is really "you")
+  const look = dict(); for (const ch of new Set(chars)) look[ch] = looks(P,ch);
+  // a joined piece much wider than its letters has swallowed a neighbour
   const oddWidth = (j,m,w) => { let e = -.25; for (let q=0; q<m; q++) e += look[chars[j+q]].w+.25; return w > e*1.35 || w < e*.55; };
   const merged = dict();
-  const merge = (i,k) => merged[i+','+k] ||= (() => { const s = groups.slice(i,i+k).flatMap(g => g.s); return {s, b:bounds(s), g:gridOf(s)}; })();
-  const found = [];
+  const merge = (i,k) => merged[i+','+k] ||= (() => { const s = groups.slice(i,i+k).flatMap(g => g.s); return {s, b:bounds(s), g:gridOf(s), near:dict()}; })();
+  const near = (M, key) => { if (M.near[key] === undefined) M.near[key] = shapeGap(P,key,M.g); return M.near[key]; };
+  const found = [], at = (i,j,f) => (i*(N+1)+j)*2+f;
   for (const scale of scales) {
-    let best = null;
-    const U = u*scale, cost = Array.from({length:G+1}, () => new Float64Array(N+1).fill(1e9)), from = Array.from({length:G+1}, () => []);
-    cost[0][0] = 0;
-    for (let i=0; i<G; i++) for (let j=0; j<N; j++) {
-      const c0 = cost[i][j]; if (c0 >= 1e9) continue;
-      let edge = 0;
-      if (i) edge = starts.has(j) ? (gaps[i-1] < cut ? 2.5 : 0) : (gaps[i-1] > cut ? 2.5 : gaps[i-1] < .03*u ? .35 : 0);   // touching strokes usually belong together
+    const U = u*scale, cost = new Float64Array((G+1)*(N+1)*2).fill(1e9), from = [];
+    const go = (to, c, step) => { if (c < cost[to]) { cost[to] = c; from[to] = step; } };
+    cost[at(0,0,0)] = 0;
+    // f remembers whether a new word started since the last thing that was written
+    for (let i=0; i<=G; i++) for (let j=0; j<=N; j++) for (let f=0; f<2; f++) {
+      const c0 = cost[at(i,j,f)]; if (c0 >= 1e9) continue;
+      if (j < N) go(at(i,j+1,f || starts.has(j) ? 1 : 0), c0+(/[a-z0-9]/i.test(chars[j]) ? 2 : 1.3), {i,j,f,k:0,m:1});            // letter left out
+      if (i < G) go(at(i+1,j,f), c0+1.1+Math.min(1.4, (groups[i].b.w+groups[i].b.h)/U*.6), {i,j,f,k:1,m:0});                      // stray mark
+      if (i === G || j === N) continue;
+      const fresh = f || starts.has(j), edge = !i ? 0 : fresh ? (gaps[i-1] < cut ? 2.5 : 0) : gaps[i-1] > cut ? 2.5 : gaps[i-1] < .03*u ? .35 : 0;   // touching strokes usually belong together
       const tryIt = (k, m) => {
-        const M = merge(i,k); let w = 0, t = 0, b = -9, shape = 0;
-        for (let q=0; q<m; q++) { const L = look[chars[j+q]]; w += L.w+(q?.28:0); t = Math.min(t,L.t); b = Math.max(b,L.b); }
-        let c = Math.abs(M.b.w/U-w)*(m>1?.6:1) + Math.abs((M.b.t-base)/U-t)*.9 + Math.abs((M.b.b-base)/U-b)*.9;
-        if (m === 1 && look[chars[j]].grids) { const ch = chars[j], near = M.near ||= dict(); shape = near[ch] ??= Math.min(...look[ch].grids.map(g => gridGap(g,M.g)))*.7; }
-        else shape = m === 1 ? .5 : .3;
+        const M = merge(i,k); let w = 0, t = 0, b = -9, dots = false, parts = 0;
+        for (let q=0; q<m; q++) { const L = look[chars[j+q]]; w += L.w+(q?.28:0); t = Math.min(t,L.t); b = Math.max(b,L.b); parts += L.strokes||1; if (/[ij]/.test(chars[j+q])) dots = true; }
+        let c = Math.abs(M.b.w/U-w)*(m>1?.6:1) + Math.min(Math.abs((M.b.t-base)/U-t)*.9, dots ? .5 : 9) + Math.abs((M.b.b-base)/U-b)*.9;
+        const d = m <= 5 ? near(M, m === 1 ? chars[j] : chars.slice(j,j+m).join('')) : null;
+        c += (d === null || d === undefined ? (m === 1 ? .5 : .45) : d*(m === 1 ? .7 : .55)) + (m-1)*.6;
+        if (m > 1 && M.s.length >= parts) c += .5;                        // enough strokes for separate letters, so probably not joined
         for (let q=1; q<k; q++) { const gp = gaps[i+q-1]; if (gp > 0) c += gp/U*3; if (gp > cut) c += 3; }
-        c += shape + (m-1)*.75; 
-        if (c0+edge+c < cost[i+k][j+m]) { cost[i+k][j+m] = c0+edge+c; from[i+k][j+m] = {k, m, c}; }
+        go(at(i+k,j+m,0), c0+edge+c, {i,j,f,k,m,c,fresh});
       };
       for (let k=1; k<=5 && i+k<=G; k++) tryIt(k,1);
       for (let m=2; m<=12 && j+m<=N && !starts.has(j+m-1); m++) for (let k=1; k<=(m<5?4:2) && i+k<=G; k++) tryIt(k,m);
     }
-    if (cost[G][N] < 1e9 && (!best || cost[G][N] < best.cost)) {
-      const segs = []; let i = G, j = N;
-      while (i > 0) { const f = from[i][j]; i -= f.k; j -= f.m; const M = merge(i,f.k); segs.unshift({key:chars.slice(j,j+f.m).join(''), s:M.s, first:starts.has(j), off:f.c > (f.m>1 ? 1.35+f.m*.25 : look[chars[j]].faint ? 1.8 : 1.25) || (f.m>1 && oddWidth(j,f.m,M.b.w/U))}); }
-      best = {cost:cost[G][N], segs, scale, base};
+    const f = cost[at(G,N,1)] < cost[at(G,N,0)] ? 1 : 0, segs = [], lost = []; let i = G, j = N, e = f;
+    while (i || j) {
+      const q = from[at(i,j,e)]; i = q.i; j = q.j; e = q.f;
+      if (!q.k) { lost.unshift(chars[j]); continue; }
+      const M = merge(i,q.k);
+      if (!q.m) { segs.unshift({key:'?', s:M.s, stray:true, off:true, j}); continue; }
+      const key = chars.slice(j,j+q.m).join('');
+      // specks beside a letter that has no dots are stray marks, not part of it
+      const speck = /[ij.,:;!?%"'=]/.test(key) ? [] : M.s.filter(t => { const b = bounds([t]); return Math.max(b.w,b.h) < .2*U; }), ink = speck.length && speck.length < M.s.length ? M.s.filter(t => !speck.includes(t)) : M.s;
+      if (ink !== M.s) segs.unshift({key:'?', s:speck, stray:true, off:true, j});
+      segs.unshift({key, s:ink, j, first:q.fresh, off:q.c > (q.m>1 ? 1.35+q.m*.25 : look[chars[j]].faint ? 1.8 : 1.3) || (q.m>1 && oddWidth(j,q.m,M.b.w/U))});
     }
-    found.push(best);
+    found.push({cost:cost[at(G,N,f)], segs, lost, scale, base});
   }
-  return found.some(Boolean) ? found : null;
+  return found;
 }
 /* Read a whole page: every row shares one writing size, which stops short rows going wrong */
 const SCALES = [.38,.48,.6,.74,.9,1.08,1.3,1.6];
-function readRows(strokes, rows, u) {
+function readRows(strokes, rows, u, P = prepared()) {
   const by = rows.map(() => []);
   for (const s of strokes) { let k = 0, d = 1e9; rows.forEach((r,i) => { const q = Math.abs(s[1]-(r.base-.7*u)); if (q < d) { d = q; k = i; } }); by[k].push(s); }
   const all = [];
   for (let i=0; i<rows.length; i++) {
     if (!by[i].length) return {error:`Write “${rows[i].text}” on its line first.`};
-    const m = matchRow(by[i], rows[i].text, rows[i].base, u, SCALES);
-    if (!m) return {error:`InkPad could not match your writing to “${rows[i].text}”. Leave a clear space between words, or clear and try again.`};
-    all.push(m);
+    all.push(matchRow(by[i], rows[i].text, rows[i].base, u, SCALES, P));
   }
-  let pick = -1, low = 1e9;
-  SCALES.forEach((q,i) => { if (all.every(m => m[i])) { const c = all.reduce((a,m) => a+m[i].cost, 0); if (c < low) { low = c; pick = i; } } });
-  if (pick < 0) return {error:'InkPad could not match that. Clear it and try again with a bit more space between words.'};
-  return {segs:all.flatMap((m,row) => m[pick].segs.map(g => ({...g, row, scale:m[pick].scale, base:m[pick].base})))};
+  let pick = 0, low = 1e9;
+  SCALES.forEach((q,i) => { const c = all.reduce((a,m) => a+m[i].cost, 0); if (c < low) { low = c; pick = i; } });
+  const segs = [], lost = [];
+  for (let row=0; row<rows.length; row++) {
+    const m = all[row][pick], text = rows[row].text, size = text.replace(/ /g,'').length, list = m.segs.map(g => ({...g, row, scale:m.scale, base:m.base}));
+    if (m.lost.length > Math.max(1, size*.4)) return {error:`That does not look like “${text}”. Check what you wrote on that line, and leave a clear space between words.`};
+    list.forEach((g,i) => {
+      if (g.off) return;
+      const real = list.filter(q => !q.stray), at = real.indexOf(g), a = real[at-1], b = real[at+1], before = a && !g.first ? a.key.slice(-1) : '', after = b && !b.first ? b.key[0] : '';
+      if (doubtful(P, g.key, g.s, before, after)) g.off = true;
+    });
+    // "st" with only an s in it: call it an s, and say the t is missing
+    for (const g of list) if (g.off && !g.stray && g.key.length > 1 && g.key.length < 5) {
+      const grid = gridOf(g.s), all = shapeGap(P,g.key,grid); if (all === null) continue;
+      let best = -1, low = Math.min(all,.75); [...g.key].forEach((c,i) => { const d = shapeGap(P,c,grid); if (d !== null && d < low) { low = d; best = i; } });
+      if (best < 0) continue;
+      m.lost.push(...[...g.key].filter((_,i) => i !== best)); g.j += best; g.key = g.key[best]; g.off = false;
+    }
+    // next to a letter that went missing, be extra careful
+    list.filter(g => !g.stray).forEach((g,i,l) => { const b = l[i+1]; if (b && b.j > g.j+g.key.length && g.key.length > 1) g.off = true; });
+    segs.push(...list); lost.push(...m.lost);
+  }
+  return {segs, lost};
 }
 
 /* Store what a page of writing shows: letter shapes, sizes, spacing, joins, drift */
@@ -848,7 +977,7 @@ function learnFrom(segs, rows, u, drill, src) {
   const P = prepared(), weight = src === 'fix' ? 3 : 1, good = segs.filter(g => !g.off); if (!good.length) return 0;
   // small-letter height: every letter votes, since we know how tall each should be next to an "x"
   const vote = list => list.flatMap(g => {
-    if (g.key.length > 1) return [];
+    if (g.key.length > 1 || /[ij]/.test(g.key)) return [];             // dots land anywhere, so i and j do not vote
     const h = tallness(P.extent(g.key)), v = bounds(g.s).h/(XLET.has(g.key) ? 1 : h);
     return h < .6 ? [] : XLET.has(g.key) ? [v,v,v] : [v];
   });
@@ -857,25 +986,27 @@ function learnFrom(segs, rows, u, drill, src) {
   rows.forEach((r, ri) => {
     const row = segs.filter(g => g.row === ri), ok = row.filter(g => !g.off); if (!ok.length) return;
     const v = vote(ok), xh = v.length >= 6 ? clamp(median(v), S*.85, S*1.18) : S;
-    const feet = ok.filter(g => [...g.key].every(sitsOnLine)).map(g => { const b = bounds(g.s); return [(b.l+b.r)/2, b.b]; }), sl = [];
+    const feet = ok.filter(g => [...g.key].every(c => sitsOnLine(c) && c !== 'f')).map(g => { const b = bounds(g.s); return [(b.l+b.r)/2, b.b]; }), sl = [];
     for (let a=0; a<feet.length; a++) for (let b=a+1; b<feet.length; b++) if (Math.abs(feet[b][0]-feet[a][0]) > xh*2) sl.push((feet[b][1]-feet[a][1])/(feet[b][0]-feet[a][0]));
     const m = sl.length > 3 ? clamp(median(sl),-.15,.15) : 0, q = feet.length ? median(feet.map(f => f[1]-m*f[0])) : row[0].base;
     feet.forEach(f => data.wobble.push(+((f[1]-m*f[0]-q)/xh).toFixed(3)));
     let prev = null;
     for (const g of row) {
+      if (g.stray) continue;
       if (g.off) { prev = null; continue; }
+      if (prev && prev.end !== g.j) prev = null;                          // a letter is missing in between
       const rel = mapStrokes(g.s,(x,y) => [x/xh, (y-(m*x+q))/xh]), b = bounds(rel), o = outline(rel);
       if (prev) {
         const d = nearest(prev.o, o) ?? b.l-prev.b.r;
         if (g.first) { if (d > 0) data.words.push(+d.toFixed(3)); }
         else { data.gaps.push(+d.toFixed(3)); const pk = prev.key.slice(-1)+g.key[0], pr = data.pairs[pk] ||= []; for (let n=0; n<weight; n++) pr.push(+d.toFixed(3)); while (pr.length > 8) pr.shift(); }
       }
-      if (g.key.length === 1 && b.h > .2) { 
+      if (g.key.length === 1 && b.h > .2 && !/[ij]/.test(g.key)) { 
         const to = src === 'fix' && data.drill[g.key] ? [data.drill, data.sizes] : [drill ? data.drill : data.sizes];
         for (const t of to) { const z = t[g.key] ||= []; for (let n=0; n<weight; n++) z.push(+b.h.toFixed(3)); while (z.length > (weight > 1 ? 5 : 12)) z.shift(); }
       }
       addSample(data.glyphs, g.key, {s:pack(mapStrokes(rel,(x,y) => [x-b.l,y])), src});
-      prev = {key:g.key, b, o}; kept++;
+      prev = {key:g.key, b, o, end:g.j+g.key.length}; kept++;
     }
   });
   for (const k of ['gaps','words','wobble']) data[k] = data[k].slice(-400);
@@ -956,10 +1087,10 @@ $('lineCheck').onclick = () => {
   if (got.error) { say('lineStatus', got.error, true); return; }
   if (extreme) { finishPage(got.segs); return; }
   review = got.segs; pl.lock(true); $('writeBar').hidden = true; $('reviewBar').hidden = false; pl.draw();
-  say('lineStatus', 'Is each piece labelled with the right letter? Tap any wrong one to leave it out.');
+  say('lineStatus', (got.lost.length ? `Could not find ${got.lost.map(c => `“${c}”`).join(', ')}. ` : '')+'Is each piece labelled with the right letter? Tap any wrong one to leave it out.', got.lost.length > 0);
 };
 function finishPage(segs) {
-  const kept = learnFrom(segs, rows, pl.u, isSizeDrill(), 'line'), total = segs.length, n = listNow().length;
+  const kept = learnFrom(segs, rows, pl.u, isSizeDrill(), 'line'), total = segs.filter(g => !g.stray).length, n = listNow().length;
   if (!kept) { if (review) endReview(); say('lineStatus','Nothing there was clear enough to learn from. Clear it and try again.',true); return; }
   data.lines++; data.prog[modeKey()] = (data.prog[modeKey()]||0)+1;
   const done = data.prog[modeKey()] % n === 0, ok = persist();
@@ -971,7 +1102,7 @@ function finishPage(segs) {
 }
 pl.onTap = (x,y) => {
   let hit = null, bd = 16;
-  for (const g of review) { const b = bounds(g.s), base = rows[g.row].base; if (y < base-2.5*pl.u || y > base+1.7*pl.u) continue; const d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd) { bd = d; hit = g; } }
+  for (const g of review) { const b = bounds(g.s), base = rows[g.row].base; if (y < base-2.5*pl.u || y > base+1.7*pl.u) continue; const d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd && !g.stray) { bd = d; hit = g; } }
   if (hit) { hit.off = !hit.off; pl.draw(); }
 };
 function endReview() { review = null; pl.lock(false); $('writeBar').hidden = false; $('reviewBar').hidden = true; pl.draw(); }
@@ -1018,7 +1149,7 @@ function showFacts() {
 
 /* ---------- Step 3: type and export ---------- */
 const SLIDERS = {
-  size:['Text size',14,150,68,1,v=>v], pen:['Pen thickness',4,22,10,1,v=>v], spacing:['Letter spacing',-20,50,0,1,v=>v>0?'+'+v:v],
+  size:['Text size',14,150,68,1,v=>v], pen:['Pen thickness',4,22,10,1,v=>v], spacing:['Letter spacing',-20,50,0,1,v=>v>0?'+'+v:v], word:['Word spacing',-80,150,0,5,v=>v>0?'+'+v:v],
   leading:['Line spacing',26,60,37,1,v=>(v/10).toFixed(1)], loose:['Messiness',0,25,10,1,v=>v/10], width:['Image width',400,2400,innerWidth < 600 ? 650 : 1000,50,v=>v+' px']
 };
 const val = {};
@@ -1060,7 +1191,7 @@ function render(full) {
   }
   const paper = $('paper').value, W = val.width, xh = val.size*.5, pad = Math.round(clamp(W*.06, 24, 90));
   const step = xh*val.leading/10, left = paper === 'lined' ? pad*1.7 : pad;
-  const {lines, missing} = compose(text, (W-left-pad)/xh-.4, {seed, loose:val.loose/10, spacing:val.spacing/100});
+  const {lines, missing} = compose(text, (W-left-pad)/xh-.4, {seed, loose:val.loose/10, spacing:val.spacing/100, word:val.word/100});
   const top = pad+xh*2.2, H = Math.ceil(top+(lines.length-1)*step+xh*1.2+pad);
   // the preview is drawn at screen size so it stays crisp; exports are 3x, inside phone browser canvas limits
   const want = full === true ? 3 : Math.max(.2, (box.clientWidth||W)*(window.devicePixelRatio||1)/W);
@@ -1081,6 +1212,7 @@ function render(full) {
   // see-through images are shown on a flat color so pale ink stays visible; it is not part of the image
   const n = parseInt($('ink').value.slice(1),16), light = (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11 > 170;
   box.style.background = light && paper === 'none' ? '#2b3350' : '#fff';
+  lastWords = lines.flatMap(l => l.words);
   const page = document.createElement('div'); page.className = 'page'; page.append(cv);
   lines.forEach((l,i) => l.words.forEach(w => page.append(wordButton(w, left+(l.indent+w.x)*xh, top+i*step, xh, W, H))));
   box.replaceChildren(page);
@@ -1111,15 +1243,30 @@ const fp = new Pad($('fixPad'), (c, p) => {
 fp.pen = () => fp.g.u*.1;
 function openFix(word, items) {
   fixing = {word, items}; fixStep(null); $('fixTitle').textContent = `Rewrite “${word}”`; $('fixForget').hidden = !data.whole[word]; say('fixStatus','');
-  $('fix').showModal(); fp.strokes = [];
+  showBuilt(); $('fix').showModal(); fp.strokes = [];
   const w = $('fixBox').clientWidth, u = clamp(w/(word.length*1.5+1), 13, 46); fp.g = {u, base:u*3}; fp.el.style.width = w+'px'; fp.el.style.height = u*4.6+'px'; fp.size(w, u*4.6);
 }
+/* The learned pieces this word is made of right now, so a bad one can be thrown away */
+function showBuilt() {
+  const seen = new Set(), list = fixing.items.filter(g => g.ref && !seen.has(g.ref) && seen.add(g.ref));
+  $('built').hidden = !list.length; if (!list.length) return;
+  $('built').replaceChildren('Built from', ...list.map(g => {
+    const b = document.createElement('button'); b.textContent = `${g.key} ×`; b.title = `Forget this “${g.key}”`;
+    b.onclick = () => {
+      for (const where of [data.glyphs, data.whole]) if (where[g.key]) { where[g.key] = where[g.key].filter(q => q !== g.ref); if (!where[g.key].length) delete where[g.key]; }
+      persist(); render(); const w = lastWords.find(w => coreOf(w.text) === fixing.word); if (w) { fixing.items = w.items; showBuilt(); } else $('fix').close();
+      say('fixStatus', `Forgot that “${g.key}”.`);
+    };
+    return b;
+  }));
+}
+let lastWords = [];
 function fixStep(segs) {
   fixing.segs = segs; fp.lock(!!segs); $('fixSave').textContent = segs ? 'Save & learn' : 'Next';
   $('fixUndo').textContent = segs ? 'Keep editing' : 'Undo'; $('fixClear').hidden = !!segs;
 }
 fp.onTap = x => {
-  let hit = null, bd = 18; for (const g of fixing.segs) { const b = bounds(g.s), d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd) { bd = d; hit = g; } }
+  let hit = null, bd = 18; for (const g of fixing.segs) { const b = bounds(g.s), d = Math.max(0,b.l-x,x-b.r)+Math.abs((b.l+b.r)/2-x)*.05; if (d < bd && !g.stray) { bd = d; hit = g; } }
   if (hit) { hit.off = !hit.off; fp.draw(); }
 };
 $('fixUndo').onclick = () => { if (fixing.segs) { fixStep(null); fp.draw(); say('fixStatus',''); } else fp.undo(); };
@@ -1131,13 +1278,13 @@ $('fixSave').onclick = () => {
   const one = [{text:word, base}], strokes = fp.strokes;
   if (!fixing.segs && !fixing.plain) {
     const got = readRows(strokes, one, u);
-    if (got.segs) { fixStep(got.segs); fp.draw(); say('fixStatus', got.segs.some(g => g.off) ? 'Grey pieces will not be learned. Tap one to include it, or tap a wrong label to leave it out.' : 'This is what it will learn. Tap a wrong label to leave it out.'); return; }
+    if (got.segs) { fixStep(got.segs); fixing.lost = got.lost; fp.draw(); if (got.lost.length) { say('fixStatus', `Could not find ${got.lost.map(c => `“${c}”`).join(', ')}. Press Keep editing to add it, or save anyway.`, true); return; } say('fixStatus', got.segs.some(g => g.off) ? 'Grey pieces will not be learned. Tap one to include it, or tap a wrong label to leave it out.' : 'This is what it will learn. Tap a wrong label to leave it out.'); return; }
     fixing.plain = true; fixing.count = strokes.length; $('fixSave').textContent = 'Save the word only';
     say('fixStatus','InkPad could not tell the letters apart. Clear it and try again so it can learn them, or save just the word.',true); return;
   }
   for (const g of new Set(items.map(g => g.ref))) if (g) g.x = (g.x||0)+1;   // the versions you rejected get used less
   const segs = fixing.segs, n = segs ? learnFrom(segs, one, u, false, 'fix') : 0;
-  const mine = {s:pack(mapStrokes(strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix'};
+  const mine = {s:pack(mapStrokes(strokes,(x,y) => [(x-b.l)/u,(y-base)/u])), src:'fix', sure:true};
   if (word.length > 1) data.whole[word] = [...(data.whole[word]||[]).slice(-3), mine]; else if (!n) addSample(data.glyphs, word, mine);
   const ok = persist(), got = n ? [...new Set(segs.filter(g => !g.off).map(g => g.key))].join(', ') : ''; $('fix').close(); render();
   say('composeStatus', ok ? (got ? `Learned “${word}” and these pieces of it: ${got}. Your other words use them too.` : `Learned “${word}” as a whole word.`) : SAVE_FAIL, !ok);
